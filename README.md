@@ -2,7 +2,9 @@
 
 Administrative and member portal for the Nasirabad water pipeline service in Nasirabad, Hunza, Gilgit-Baltistan, Pakistan.
 
-The application is English-only and left-to-right. **Phase 1 is in progress: database foundation, authentication, profiles, roles and security.**
+The application is English-only and left-to-right. **Phase 1 is connected to the live Supabase project:** authentication, profiles, roles, and row-level security.
+
+Production UI: `https://naisrabad-water-pipeline.vercel.app`
 
 ## Current status
 
@@ -10,12 +12,12 @@ The application is English-only and left-to-right. **Phase 1 is in progress: dat
 | --- | --- |
 | Vite + React (JavaScript) | Ready |
 | Tailwind CSS v4 | Ready |
-| Login, password change, password reset | Ready (requires Supabase) |
+| Login, password change, password reset | Ready on the live project |
 | Role-based staff and member layouts | Ready |
-| Super Admin staff accounts | Ready |
+| Super Admin staff accounts | Ready (Edge Functions still need deploy) |
 | Audit logs | Ready |
-| Row Level Security | SQL provided, apply manually |
-| Edge Functions | Source provided, deploy manually |
+| Row Level Security | Applied and verified |
+| Edge Functions | Source provided, deploy next |
 | Areas, members, connections | Placeholder (Phase 2) |
 | Billing amounts and due dates | Not hardcoded; wait for committee policy |
 
