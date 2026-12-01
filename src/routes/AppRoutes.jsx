@@ -16,6 +16,7 @@ import { MemberConnectionsPage } from '../features/connections/MemberConnections
 import { DashboardPage } from '../features/dashboard/DashboardPage'
 import { MemberHomePage } from '../features/dashboard/MemberHomePage'
 import { MaintenancePage } from '../features/maintenance/MaintenancePage'
+import { MemberHouseholdPage } from '../features/members/MemberHouseholdPage'
 import { MembersPage } from '../features/members/MembersPage'
 import { MemberNotificationsPage } from '../features/notifications/MemberNotificationsPage'
 import { NotificationsPage } from '../features/notifications/NotificationsPage'
@@ -118,6 +119,7 @@ export function AppRoutes() {
         }
       >
         <Route index element={<MemberHomePage />} />
+        <Route path="household" element={<MemberHouseholdPage />} />
         <Route path="connections" element={<MemberConnectionsPage />} />
         <Route path="bills" element={<MemberBillsPage />} />
         <Route path="receipts" element={<MemberReceiptsPage />} />

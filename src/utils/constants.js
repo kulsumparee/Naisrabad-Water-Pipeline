@@ -136,3 +136,11 @@ export const ANNOUNCEMENT_AUDIENCE_LABELS = {
   [ANNOUNCEMENT_AUDIENCES.ALL]: 'All members',
   [ANNOUNCEMENT_AUDIENCES.AREA]: 'One village area',
 }
+
+export const NOTIFICATION_KIND_LABELS = {
+  general: 'Committee notice',
+  interruption: 'Water interruption',
+  bill: 'Bill',
+  payment: 'Receipt',
+  connection: 'Connection',
+}

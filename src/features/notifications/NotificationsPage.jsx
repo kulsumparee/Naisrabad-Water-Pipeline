@@ -6,12 +6,8 @@ import { Card } from '../../components/ui/Card'
 import { Spinner } from '../../components/ui/Spinner'
 import { Table } from '../../components/ui/Table'
 import { supabase } from '../../lib/supabase'
+import { NOTIFICATION_KIND_LABELS } from '../../utils/constants'
 import { formatDateTime } from '../../utils/datetime'
-
-const KIND_LABELS = {
-  general: 'Committee notice',
-  interruption: 'Water interruption',
-}
 
 export function NotificationsPage() {
   const [rows, setRows] = useState([])
@@ -48,7 +44,7 @@ export function NotificationsPage() {
     <div>
       <PageHeader
         title="Notifications"
-        description="In-app notices created when announcements are published. Members only see their own rows."
+        description="In-app notices created when announcements are published, bills or receipts are issued, or a connection status changes. Members only see their own rows."
       />
 
       {error ? <Alert tone="danger" className="mb-4">{error}</Alert> : null}
@@ -73,7 +69,7 @@ export function NotificationsPage() {
               {
                 key: 'kind',
                 label: 'Type',
-                render: (row) => KIND_LABELS[row.kind] || row.kind,
+                render: (row) => NOTIFICATION_KIND_LABELS[row.kind] || row.kind,
               },
               {
                 key: 'status',

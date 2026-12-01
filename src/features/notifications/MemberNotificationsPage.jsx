@@ -7,17 +7,18 @@ import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
 import { Spinner } from '../../components/ui/Spinner'
 import { supabase } from '../../lib/supabase'
+import { NOTIFICATION_KIND_LABELS } from '../../utils/constants'
 import { formatDateTime } from '../../utils/datetime'
 
-const KIND_LABELS = {
-  general: 'Committee notice',
-  interruption: 'Water interruption',
+function refreshUnread() {
+  window.dispatchEvent(new Event('nasirabad-notifications'))
 }
 
 export function MemberNotificationsPage() {
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const unreadCount = rows.filter((row) => !row.read_at).length
 
   const load = useCallback(async () => {
     setError('')
@@ -34,6 +35,7 @@ export function MemberNotificationsPage() {
       setRows(data || [])
     }
     setLoading(false)
+    refreshUnread()
   }, [])
 
   useEffect(() => {
@@ -50,11 +52,27 @@ export function MemberNotificationsPage() {
     await load()
   }
 
+  async function markAllRead() {
+    const { error: rpcError } = await supabase.rpc('mark_all_notifications_read')
+    if (rpcError) {
+      setError(rpcError.message)
+      return
+    }
+    await load()
+  }
+
   return (
     <div>
       <PageHeader
         title="Notifications"
-        description="Updates about committee notices and water interruptions for your account only."
+        description="Bills, receipts, connection updates and committee notices for your account only."
+        actions={
+          unreadCount > 0 ? (
+            <Button variant="outline" onClick={markAllRead}>
+              Mark all read
+            </Button>
+          ) : null
+        }
       />
 
       {error ? <Alert tone="danger" className="mb-4">{error}</Alert> : null}
@@ -73,7 +91,9 @@ export function MemberNotificationsPage() {
                     <Badge tone={row.read_at ? 'neutral' : 'accent'}>
                       {row.read_at ? 'Read' : 'Unread'}
                     </Badge>
-                    <span className="text-xs text-slate-500">{KIND_LABELS[row.kind] || row.kind}</span>
+                    <span className="text-xs text-slate-500">
+                      {NOTIFICATION_KIND_LABELS[row.kind] || row.kind}
+                    </span>
                     <span className="text-xs text-slate-500">{formatDateTime(row.created_at)}</span>
                   </div>
                   <p className="font-medium text-brand-900">{row.title}</p>

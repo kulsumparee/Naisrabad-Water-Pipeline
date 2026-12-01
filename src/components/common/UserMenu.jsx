@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { ChevronDown, LogOut } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { ChevronDown, KeyRound, LogOut, UserRound } from 'lucide-react'
 import { Button } from '../ui/Button'
 import { useAuth } from '../../context/useAuth'
-import { ROLE_LABELS } from '../../utils/constants'
+import { ROLE_LABELS, ROLES } from '../../utils/constants'
 
 export function UserMenu({ compact = false }) {
   const { profile, signOut } = useAuth()
@@ -44,6 +45,26 @@ export function UserMenu({ compact = false }) {
         >
           <p className="px-2 py-1.5 text-sm font-medium text-brand-900">{name}</p>
           <p className="px-2 pb-2 text-xs text-slate-500">{ROLE_LABELS[role]}</p>
+          {role === ROLES.MEMBER ? (
+            <Link
+              to="/member/household"
+              role="menuitem"
+              className="flex min-h-10 w-full items-center gap-2 rounded-md px-2 text-left text-sm text-slate-700 hover:bg-slate-50"
+              onClick={() => setOpen(false)}
+            >
+              <UserRound className="size-4" aria-hidden="true" />
+              Household
+            </Link>
+          ) : null}
+          <Link
+            to="/change-password"
+            role="menuitem"
+            className="flex min-h-10 w-full items-center gap-2 rounded-md px-2 text-left text-sm text-slate-700 hover:bg-slate-50"
+            onClick={() => setOpen(false)}
+          >
+            <KeyRound className="size-4" aria-hidden="true" />
+            Change password
+          </Link>
           <button
             type="button"
             className="flex min-h-10 w-full items-center gap-2 rounded-md px-2 text-left text-sm text-slate-700 hover:bg-slate-50"

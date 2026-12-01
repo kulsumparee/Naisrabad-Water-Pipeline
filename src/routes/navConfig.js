@@ -145,20 +145,21 @@ export const adminNavGroups = [
 
 export const memberNavItems = [
   { to: '/member', label: 'Home', icon: Home, end: true },
+  { to: '/member/household', label: 'Household', icon: UserRound },
   { to: '/member/connections', label: 'Connections', icon: Droplets },
   { to: '/member/bills', label: 'Bills', icon: FileText },
   { to: '/member/receipts', label: 'Receipts', icon: Receipt },
   { to: '/member/schedule', label: 'Schedule', icon: CalendarDays },
   { to: '/member/announcements', label: 'Announcements', icon: Megaphone },
-  { to: '/member/complaints', label: 'Complaints', icon: MessageSquareWarning },
   { to: '/member/notifications', label: 'Notifications', icon: Bell },
+  { to: '/member/complaints', label: 'Complaints', icon: MessageSquareWarning },
 ]
 
 export const memberBottomNavItems = [
   { to: '/member', label: 'Home', icon: Home, end: true },
   { to: '/member/bills', label: 'Bills', icon: FileText },
   { to: '/member/schedule', label: 'Schedule', icon: CalendarDays },
-  { to: '/member/complaints', label: 'Complaints', icon: MessageSquareWarning },
+  { to: '/member/notifications', label: 'Alerts', icon: Bell },
 ]
 
 export function filterNavGroups(groups, role) {

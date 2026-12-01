@@ -23,7 +23,9 @@ export function MemberConnectionsPage() {
     async function load() {
       const { data, error: loadError } = await supabase
         .from('connections')
-        .select('id, connection_code, category, status, areas(name), created_at')
+        .select(
+          'id, connection_code, category, status, areas(name), created_at, connection_status_events(to_status, reason, created_at)',
+        )
         .order('created_at', { ascending: false })
 
       if (!mounted) return
@@ -66,6 +68,18 @@ export function MemberConnectionsPage() {
           {CONNECTION_STATUS_LABELS[row.status]}
         </Badge>
       ),
+    },
+    {
+      key: 'note',
+      label: 'Latest note',
+      render: (row) => {
+        const events = Array.isArray(row.connection_status_events)
+          ? [...row.connection_status_events].sort(
+              (left, right) => new Date(right.created_at) - new Date(left.created_at),
+            )
+          : []
+        return events[0]?.reason || '—'
+      },
     },
   ]
 

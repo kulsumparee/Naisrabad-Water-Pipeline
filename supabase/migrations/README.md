@@ -52,3 +52,12 @@ Rollback: `20251201_phase3_billing_payments.rollback.sql`.
 4. Create weekly water times per village area, then publish announcements. Members only see their area and published in-date notices.
 
 Rollback: `20251201_phase4_schedules_announcements.rollback.sql`.
+
+## Phase 5
+
+1. Apply Phase 4 first.
+2. Run `20251201_phase5_member_portal.sql`.
+3. Run `20251201_phase5_member_portal.verify.sql`.
+4. Members with a portal login see household details and get notices for bills, receipts and connection status changes. CNIC stays off the member portal.
+
+Rollback: `20251201_phase5_member_portal.rollback.sql`.

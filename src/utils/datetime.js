@@ -22,3 +22,44 @@ export function fromDatetimeLocal(value) {
   if (!value) return null
   return new Date(value).toISOString()
 }
+
+const JS_WEEKDAYS = [
+  'sunday',
+  'monday',
+  'tuesday',
+  'wednesday',
+  'thursday',
+  'friday',
+  'saturday',
+]
+
+function timeToMinutes(value) {
+  const [hours, minutes] = String(value || '00:00')
+    .split(':')
+    .map((part) => Number(part))
+  return hours * 60 + minutes
+}
+
+export function nextDistributionSlot(slots) {
+  if (!slots?.length) return null
+  const now = new Date()
+  const todayIndex = now.getDay()
+  const nowMinutes = now.getHours() * 60 + now.getMinutes()
+
+  let best = null
+  let bestDelta = Infinity
+
+  slots.forEach((slot) => {
+    const slotIndex = JS_WEEKDAYS.indexOf(slot.weekday)
+    if (slotIndex < 0) return
+    let delta = slotIndex - todayIndex
+    if (delta < 0) delta += 7
+    if (delta === 0 && timeToMinutes(slot.starts_at) <= nowMinutes) delta = 7
+    if (delta < bestDelta) {
+      bestDelta = delta
+      best = slot
+    }
+  })
+
+  return best
+}

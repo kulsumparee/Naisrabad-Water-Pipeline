@@ -2,7 +2,7 @@
 
 Administrative and member portal for the Nasirabad water pipeline service in Nasirabad, Hunza, Gilgit-Baltistan, Pakistan.
 
-The application is English-only and left-to-right. **Phase 4 is live:** weekly water schedules by village area, interruption notices, committee announcements, and in-app member notifications — on top of billing, members and connections.
+The application is English-only and left-to-right. **Phase 5 is live:** the member portal now shows a household record, live outstanding and schedule summaries, and in-app notices when bills, receipts or connection decisions are recorded.
 
 Production UI: `https://naisrabad-water-pipeline.vercel.app`
 
@@ -21,6 +21,7 @@ Production UI: `https://naisrabad-water-pipeline.vercel.app`
 | Areas, members, connections | Live |
 | Billing, payments, receipts | Live (amounts come from saved committee policy) |
 | Water schedules, announcements, notifications | Live |
+| Member household portal extras | Live |
 
 Public registration is disabled. Staff accounts are created by Super Admin. Committee staff register members and connection applications. Cashiers never receive CNIC values.
 
@@ -87,6 +88,15 @@ Rollback: `supabase/migrations/20251201_phase3_billing_payments.rollback.sql`.
 
 Rollback: `supabase/migrations/20251201_phase4_schedules_announcements.rollback.sql`.
 
+## Phase 5 on a new project
+
+1. Apply Phase 4 first.
+2. Run `supabase/migrations/20251201_phase5_member_portal.sql`.
+3. Run `supabase/migrations/20251201_phase5_member_portal.verify.sql`.
+4. Members with a portal login can open Household, see outstanding bills and the next water time on Home, and receive notifications when a bill, receipt or connection status is created. CNIC stays off the member portal.
+
+Rollback: `supabase/migrations/20251201_phase5_member_portal.rollback.sql`.
+
 ## Security
 
 - Frontend uses only the anonymous key.
@@ -106,7 +116,7 @@ Rollback: `supabase/migrations/20251201_phase4_schedules_announcements.rollback.
 | Super Admin | Yes | Staff workspace, staff accounts, audit logs, settings, schedules and announcements |
 | Committee | Yes | Staff workspace without staff/settings/audit; can publish schedules and announcements |
 | Cashier | Yes | Dashboard, payments and reports; no CNIC, no schedule/announcement write |
-| Member | Yes | Own connections, bills, receipts, area schedule, published announcements and own notifications |
+| Member | Yes | Own household, connections, bills, receipts, area schedule, published announcements and own notifications |
 | Anonymous | Sign-in only | No tables |
 
 ## Project structure
@@ -115,6 +125,7 @@ Rollback: `supabase/migrations/20251201_phase4_schedules_announcements.rollback.
 src/
   features/auth/            Login, password change, reset
   features/staff/           Staff accounts, audit logs, settings
+  features/members/         Staff member register and member household
   features/schedules/       Weekly water times and member schedule
   features/announcements/   Committee notices and interruptions
   features/notifications/   In-app notices
