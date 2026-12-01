@@ -42,6 +42,20 @@ The development server listens on `http://127.0.0.1:3847`.
 
 Never put the Supabase service-role key in `.env.local` or any frontend file. Edge Functions use it only on the server.
 
+## Using the live system
+
+Sign in at `https://naisrabad-water-pipeline.vercel.app` with the Super Admin account. Public registration is off.
+
+1. **Staff accounts** — create Committee and Cashier users. They must change the temporary password on first sign-in.
+2. **Village areas** — add the Nasirabad neighbourhoods that water is distributed to.
+3. **Members** — Register member. Required: full name, Pakistani mobile `03XXXXXXXXX`, address. Optional: area, CNIC, portal email. Cashiers cannot register members and never see CNIC.
+4. **Connections** — submit a residential or commercial application, then approve or reject it. Approval assigns the village area and issues `NWP-C-0001`.
+5. **Billing** — Super Admin or Committee saves residential fee, commercial fee and due day. No bills can be generated until that policy is saved. Amounts are not shipped in the code.
+6. **Payments** — Cashier records collections and advances. Receipts use `R-YYYY-000001`.
+7. **Schedules and announcements** — set weekly water times per area, then publish notices. Members see only their area.
+8. **Complaints and maintenance** — members submit `CMP-YYYY-000001` tickets. Committee logs pipeline work as `MNT-YYYY-000001`.
+9. **Reports** — members, connections, collections and outstanding balances from stored bills and payments. CNIC is never included.
+
 ## Phase 1 on a new Supabase project
 
 The live project already has this applied. For a fresh project:
@@ -124,7 +138,7 @@ Rollback: `supabase/migrations/20251201_phase7_hardening.rollback.sql`. This tur
 - [ ] Service-role key only in Edge Function secrets, never in Vercel `VITE_` variables
 - [ ] Auth redirect URLs: production `/reset-password` and `http://127.0.0.1:3847/reset-password`
 - [ ] Database backups (PITR or daily) enabled
-- [ ] Leaked-password protection enabled
+- [ ] Leaked-password protection enabled (requires a Supabase Pro plan)
 - [ ] Super Admin uses a unique password
 - [ ] Cashiers cannot open Members, Complaints or Maintenance, and never see CNIC
 - [ ] A member login sees only that household

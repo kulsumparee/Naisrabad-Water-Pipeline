@@ -8,7 +8,7 @@ const checks = [
   'The service-role key is only on Edge Functions, never in the website.',
   'Redirect URLs include this site’s /reset-password page.',
   'Point-in-time or daily backups are enabled on the Supabase project.',
-  'Leaked-password protection is enabled on Auth.',
+  'Leaked-password protection is enabled on Auth (Supabase Pro plan).',
   'The Super Admin password is a unique password, not the first temporary one.',
 ]
 

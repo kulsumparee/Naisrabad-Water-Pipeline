@@ -50,8 +50,8 @@ export function AuthProvider({ children }) {
       setSession(data.session)
       try {
         await refreshProfile(data.session)
-      } catch (error) {
-        setAuthError(error.message)
+      } catch {
+        setAuthError('Unable to load this account. Sign in again or contact the water committee.')
       } finally {
         if (mounted) setLoading(false)
       }
@@ -67,8 +67,8 @@ export function AuthProvider({ children }) {
       }
       try {
         await refreshProfile(nextSession)
-      } catch (error) {
-        setAuthError(error.message)
+      } catch {
+        setAuthError('Unable to load this account. Sign in again or contact the water committee.')
       } finally {
         setLoading(false)
       }
@@ -104,9 +104,9 @@ export function AuthProvider({ children }) {
   const changePassword = useCallback(async (newPassword) => {
     if (!configured) throw new Error('Supabase is not configured on this deployment.')
     const { error } = await supabase.auth.updateUser({ password: newPassword })
-    if (error) throw new Error(error.message)
+    if (error) throw new Error('Unable to update the password. Try a longer unique password.')
     const { error: flagError } = await supabase.rpc('complete_password_change')
-    if (flagError) throw new Error(flagError.message)
+    if (flagError) throw new Error('The password was changed. Sign in again if the session did not continue.')
     return refreshProfile()
   }, [configured, refreshProfile])
 

@@ -27,7 +27,8 @@ export function isAllowedOrigin(origin) {
 function allowedOrigin(request) {
   const requestOrigin = request.headers.get('Origin') || ''
   if (isAllowedOrigin(requestOrigin)) return requestOrigin
-  return PRODUCTION_ORIGIN
+  if (!requestOrigin) return PRODUCTION_ORIGIN
+  return ''
 }
 
 export function allowedResetRedirect(value) {
@@ -43,10 +44,10 @@ export function allowedResetRedirect(value) {
 }
 
 export function corsHeaders(request) {
-  return {
-    ...DEFAULT_HEADERS,
-    'Access-Control-Allow-Origin': allowedOrigin(request),
-  }
+  const origin = allowedOrigin(request)
+  const headers = { ...DEFAULT_HEADERS }
+  if (origin) headers['Access-Control-Allow-Origin'] = origin
+  return headers
 }
 
 export function json(request, status, body) {
