@@ -3,16 +3,19 @@ project_id = "nasirabad-water-pipeline"
 [auth]
 enable_signup = false
 enable_anonymous_sign_ins = false
-enable_confirmations = false
 
 [functions.create-account]
+entrypoint = "./functions/create-account/index.js"
 verify_jwt = true
 
 [functions.set-account-status]
+entrypoint = "./functions/set-account-status/index.js"
 verify_jwt = true
 
 [functions.set-temporary-password]
+entrypoint = "./functions/set-temporary-password/index.js"
 verify_jwt = true
 
 [functions.request-password-reset]
+entrypoint = "./functions/request-password-reset/index.js"
 verify_jwt = false

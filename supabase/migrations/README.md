@@ -16,13 +16,10 @@ SELECT private.bootstrap_first_super_admin('super-admin@example.com', 'Nasirabad
 ```
 
 6. Sign in to the app and change the temporary password when prompted.
-7. Deploy Edge Functions:
+7. Deploy Edge Functions (JavaScript entrypoints are set in `supabase/config.toml`):
 
 ```bash
-supabase functions deploy create-account
-supabase functions deploy set-account-status
-supabase functions deploy set-temporary-password
-supabase functions deploy request-password-reset
+supabase functions deploy --use-api
 ```
 
 8. Authentication → URL configuration: add `http://127.0.0.1:3847/reset-password` and the Vercel production URL `/reset-password`.

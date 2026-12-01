@@ -2,7 +2,7 @@
 
 Administrative and member portal for the Nasirabad water pipeline service in Nasirabad, Hunza, Gilgit-Baltistan, Pakistan.
 
-The application is English-only and left-to-right. **Phase 1 is connected to the live Supabase project:** authentication, profiles, roles, and row-level security.
+The application is English-only and left-to-right. **Phase 1 is live:** authentication, profiles, roles, row-level security, and staff account Edge Functions.
 
 Production UI: `https://naisrabad-water-pipeline.vercel.app`
 
@@ -12,12 +12,12 @@ Production UI: `https://naisrabad-water-pipeline.vercel.app`
 | --- | --- |
 | Vite + React (JavaScript) | Ready |
 | Tailwind CSS v4 | Ready |
-| Login, password change, password reset | Ready on the live project |
+| Login, password change, password reset | Live |
 | Role-based staff and member layouts | Ready |
-| Super Admin staff accounts | Ready (Edge Functions still need deploy) |
-| Audit logs | Ready |
+| Super Admin staff accounts | Live |
+| Audit logs | Live |
 | Row Level Security | Applied and verified |
-| Edge Functions | Source provided, deploy next |
+| Edge Functions | Deployed |
 | Areas, members, connections | Placeholder (Phase 2) |
 | Billing amounts and due dates | Not hardcoded; wait for committee policy |
 
@@ -38,23 +38,22 @@ The development server listens on `http://127.0.0.1:3847`.
 
 Never put the Supabase service-role key in `.env.local` or any frontend file. Edge Functions use it only on the server.
 
-## Phase 1 database setup
+## Phase 1 on a new Supabase project
 
-SQL is not applied automatically.
+The live project already has this applied. For a fresh project:
 
-1. Create a Supabase project.
-2. Disable public sign-ups (Authentication → Providers → Email).
-3. In the SQL editor, run `supabase/migrations/20251201_phase1_auth_security.sql`.
-4. Run `supabase/migrations/20251201_phase1_auth_security.verify.sql`.
-5. Create the first Auth user in the dashboard (email + temporary password).
-6. Bootstrap Super Admin (postgres role only):
+1. Disable public sign-ups (Authentication → Sign In / Providers).
+2. Run `supabase/migrations/20251201_phase1_auth_security.sql`.
+3. Run `supabase/migrations/20251201_phase1_auth_security.verify.sql`.
+4. Create the first Auth user (email + temporary password). Do not use public registration.
+5. Bootstrap Super Admin (postgres role only):
 
 ```sql
 SELECT private.bootstrap_first_super_admin('you@example.com', 'Your Name');
 ```
 
-7. Deploy functions (`supabase functions deploy …`). See `supabase/migrations/README.md`.
-8. Sign in and change the temporary password.
+6. Deploy functions (`supabase functions deploy --use-api`). See `supabase/migrations/README.md`.
+7. Sign in and change the temporary password.
 
 Rollback: `supabase/migrations/20251201_phase1_auth_security.rollback.sql`.
 
