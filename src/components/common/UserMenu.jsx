@@ -1,0 +1,56 @@
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { ChevronDown, LogOut } from 'lucide-react'
+import { Button } from '../ui/Button'
+import { ROLE_LABELS } from '../../utils/constants'
+
+export function UserMenu({ name, role, compact = false }) {
+  const [open, setOpen] = useState(false)
+  const initials = name
+    .split(' ')
+    .map((part) => part[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase()
+
+  return (
+    <div className="relative">
+      <Button
+        variant="ghost"
+        size="sm"
+        className="min-h-11 gap-2 px-2"
+        aria-expanded={open}
+        aria-haspopup="menu"
+        onClick={() => setOpen((value) => !value)}
+      >
+        <span className="inline-flex size-8 items-center justify-center rounded-full bg-brand-100 text-xs font-semibold text-brand-800">
+          {initials}
+        </span>
+        {compact ? null : (
+          <span className="hidden text-left sm:block">
+            <span className="block text-sm font-medium text-brand-900">{name}</span>
+            <span className="block text-xs text-slate-500">{ROLE_LABELS[role]}</span>
+          </span>
+        )}
+        <ChevronDown className="size-4 text-slate-500" aria-hidden="true" />
+      </Button>
+      {open ? (
+        <div
+          role="menu"
+          className="absolute right-0 z-20 mt-1 w-56 rounded-lg border border-slate-200 bg-white p-2 shadow-lg"
+        >
+          <p className="px-2 py-1.5 text-sm font-medium text-brand-900">{name}</p>
+          <p className="px-2 pb-2 text-xs text-slate-500">{ROLE_LABELS[role]} preview</p>
+          <Link
+            to="/login"
+            className="flex min-h-10 items-center gap-2 rounded-md px-2 text-sm text-slate-700 hover:bg-slate-50"
+            onClick={() => setOpen(false)}
+          >
+            <LogOut className="size-4" aria-hidden="true" />
+            Return to sign-in
+          </Link>
+        </div>
+      ) : null}
+    </div>
+  )
+}

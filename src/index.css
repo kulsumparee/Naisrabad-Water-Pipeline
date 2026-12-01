@@ -1,0 +1,58 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+
+  --color-brand-50: #eef6fb;
+  --color-brand-100: #d4e8f4;
+  --color-brand-200: #abd0e8;
+  --color-brand-300: #78b2d6;
+  --color-brand-400: #4893c0;
+  --color-brand-500: #2e78a6;
+  --color-brand-600: #226089;
+  --color-brand-700: #1d4d6e;
+  --color-brand-800: #1b415c;
+  --color-brand-900: #123044;
+  --color-brand-950: #0b1f2e;
+
+  --color-accent-50: #f0fdfa;
+  --color-accent-100: #ccfbf1;
+  --color-accent-200: #99f6e4;
+  --color-accent-300: #5eead4;
+  --color-accent-400: #2dd4bf;
+  --color-accent-500: #14b8a6;
+  --color-accent-600: #0d9488;
+  --color-accent-700: #0f766e;
+  --color-accent-800: #115e59;
+  --color-accent-900: #134e4a;
+
+  --color-surface: #f4f7fa;
+  --color-surface-muted: #e8eef4;
+}
+
+html {
+  color-scheme: light;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  direction: ltr;
+  background: var(--color-surface);
+  color: var(--color-brand-950);
+  font-family: var(--font-sans);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+#root {
+  min-height: 100vh;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-accent-600);
+  outline-offset: 2px;
+}
