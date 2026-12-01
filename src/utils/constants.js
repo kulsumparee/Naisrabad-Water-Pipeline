@@ -58,3 +58,41 @@ export const CONNECTION_STATUS_TONES = {
 }
 
 export const PAGE_SIZE = 20
+
+export const BILL_STATUSES = {
+  UNPAID: 'unpaid',
+  PARTIAL: 'partial',
+  PAID: 'paid',
+  OVERDUE: 'overdue',
+}
+
+export const BILL_STATUS_LABELS = {
+  [BILL_STATUSES.UNPAID]: 'Unpaid',
+  [BILL_STATUSES.PARTIAL]: 'Partial',
+  [BILL_STATUSES.PAID]: 'Paid',
+  [BILL_STATUSES.OVERDUE]: 'Overdue',
+}
+
+export const BILL_STATUS_TONES = {
+  [BILL_STATUSES.UNPAID]: 'warning',
+  [BILL_STATUSES.PARTIAL]: 'accent',
+  [BILL_STATUSES.PAID]: 'success',
+  [BILL_STATUSES.OVERDUE]: 'danger',
+}
+
+export const PAYMENT_METHODS = {
+  CASH: 'cash',
+  BANK_TRANSFER: 'bank_transfer',
+  OTHER: 'other',
+}
+
+export const PAYMENT_METHOD_LABELS = {
+  [PAYMENT_METHODS.CASH]: 'Cash',
+  [PAYMENT_METHODS.BANK_TRANSFER]: 'Bank transfer',
+  [PAYMENT_METHODS.OTHER]: 'Other',
+}
+
+export const PAYMENT_KIND_LABELS = {
+  collection: 'Bill collection',
+  advance: 'Advance',
+}

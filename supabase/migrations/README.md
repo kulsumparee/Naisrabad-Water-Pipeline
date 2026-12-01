@@ -34,3 +34,12 @@ Rollback: `20251201_phase1_auth_security.rollback.sql`. This deletes profiles an
 4. Deploy functions, including `register-member` and `set-member-status`.
 
 Rollback: `20251201_phase2_areas_members_connections.rollback.sql`.
+
+## Phase 3
+
+1. Apply Phase 2 first.
+2. Run `20251201_phase3_billing_payments.sql`.
+3. Run `20251201_phase3_billing_payments.verify.sql`.
+4. Save the committee fee structure before generating bills. Do not hardcode amounts.
+
+Rollback: `20251201_phase3_billing_payments.rollback.sql`.

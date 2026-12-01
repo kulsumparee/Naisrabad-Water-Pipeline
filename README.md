@@ -2,7 +2,7 @@
 
 Administrative and member portal for the Nasirabad water pipeline service in Nasirabad, Hunza, Gilgit-Baltistan, Pakistan.
 
-The application is English-only and left-to-right. **Phase 2 is live:** village areas, member records, water connection applications, and member-portal connection lists — on top of Phase 1 authentication.
+The application is English-only and left-to-right. **Phase 3 is live:** configurable billing policy, monthly bills, payments, receipts, and member-portal finance — on top of areas, members and connections.
 
 Production UI: `https://naisrabad-water-pipeline.vercel.app`
 
@@ -19,7 +19,7 @@ Production UI: `https://naisrabad-water-pipeline.vercel.app`
 | Row Level Security | Applied and verified |
 | Edge Functions | Deployed |
 | Areas, members, connections | Live |
-| Billing amounts and due dates | Not hardcoded; wait for committee policy |
+| Billing, payments, receipts | Live (amounts come from saved committee policy) |
 
 Public registration is disabled. Staff accounts are created by Super Admin. Committee staff register members and connection applications. Cashiers never receive CNIC values.
 
@@ -66,6 +66,16 @@ Rollback: `supabase/migrations/20251201_phase1_auth_security.rollback.sql`.
 5. Committee staff create village areas, register members, then submit and review connection applications.
 
 Rollback: `supabase/migrations/20251201_phase2_areas_members_connections.rollback.sql`. This deletes areas, members and connections only.
+
+## Phase 3 on a new project
+
+1. Apply Phase 2 first.
+2. Run `supabase/migrations/20251201_phase3_billing_payments.sql`.
+3. Run `supabase/migrations/20251201_phase3_billing_payments.verify.sql`.
+4. Committee or Super Admin saves residential fee, commercial fee and due day (no amounts are shipped in code).
+5. Generate a month of bills for active connections, then record collections on Payments. Receipts use `R-YYYY-000001`.
+
+Rollback: `supabase/migrations/20251201_phase3_billing_payments.rollback.sql`.
 
 ## Security
 

@@ -18,6 +18,7 @@ import {
   CONNECTION_STATUS_LABELS,
   CONNECTION_STATUS_TONES,
 } from '../../utils/constants'
+import { formatPkr, remainingBalance } from '../../utils/money'
 
 export function DashboardPage() {
   const [loading, setLoading] = useState(true)
@@ -26,6 +27,8 @@ export function DashboardPage() {
     members: 0,
     activeConnections: 0,
     pending: 0,
+    collections: 0,
+    outstanding: 0,
   })
   const [recent, setRecent] = useState([])
 
@@ -33,7 +36,10 @@ export function DashboardPage() {
     let mounted = true
 
     async function load() {
-      const [members, active, pending, connections] = await Promise.all([
+      const monthStart = new Date()
+      monthStart.setDate(1)
+      monthStart.setHours(0, 0, 0, 0)
+      const [members, active, pending, connections, payments, openBills] = await Promise.all([
         supabase.from('members').select('id', { count: 'exact', head: true }),
         supabase
           .from('connections')
@@ -48,19 +54,42 @@ export function DashboardPage() {
           .select('id, connection_code, status, created_at, members(full_name, member_code), areas(name)')
           .order('created_at', { ascending: false })
           .limit(5),
+        supabase
+          .from('payments')
+          .select('amount, collected_at')
+          .gte('collected_at', monthStart.toISOString()),
+        supabase
+          .from('bills')
+          .select('amount_due, late_fee, amount_paid, status')
+          .neq('status', 'paid'),
       ])
 
       if (!mounted) return
 
       const firstError =
-        members.error || active.error || pending.error || connections.error
+        members.error ||
+        active.error ||
+        pending.error ||
+        connections.error ||
+        payments.error ||
+        openBills.error
       if (firstError) {
         setError(firstError.message)
       } else {
+        const collections = (payments.data || []).reduce(
+          (sum, row) => sum + Number(row.amount || 0),
+          0,
+        )
+        const outstanding = (openBills.data || []).reduce(
+          (sum, row) => sum + remainingBalance(row),
+          0,
+        )
         setStats({
           members: members.count || 0,
           activeConnections: active.count || 0,
           pending: pending.count || 0,
+          collections,
+          outstanding,
         })
         setRecent(connections.data || [])
       }
@@ -77,7 +106,7 @@ export function DashboardPage() {
     <div>
       <PageHeader
         title="Dashboard"
-        description="Member and connection totals for the Nasirabad water pipeline. Billing collections stay empty until committee policy is configured in a later phase."
+        description="Member, connection and collection totals for the Nasirabad water pipeline."
       />
 
       {error ? <Alert tone="danger" className="mb-4">{error}</Alert> : null}
@@ -103,8 +132,18 @@ export function DashboardPage() {
           hint="Awaiting committee review"
           icon={AlertCircle}
         />
-        <StatCard label="Monthly collections" value="—" hint="Waiting for billing policy" icon={Wallet} />
-        <StatCard label="Outstanding payments" value="—" hint="Waiting for billing policy" icon={Wallet} />
+        <StatCard
+          label="Monthly collections"
+          value={loading ? '—' : formatPkr(stats.collections)}
+          hint="Payments recorded this calendar month"
+          icon={Wallet}
+        />
+        <StatCard
+          label="Outstanding payments"
+          value={loading ? '—' : formatPkr(stats.outstanding)}
+          hint="Unpaid, partial and overdue balances"
+          icon={Wallet}
+        />
         <StatCard label="Recent activities" value={loading ? '—' : String(recent.length)} hint="Latest connection records" icon={Activity} />
       </div>
 

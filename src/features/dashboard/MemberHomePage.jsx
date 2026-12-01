@@ -54,7 +54,7 @@ export function MemberHomePage() {
     <div>
       <PageHeader
         title="Member portal"
-        description="You are signed in. Open Connections to see your household’s water connections. Bills, receipts and schedules will appear in later phases."
+        description="You are signed in. Open Connections, Bills and Receipts for your household. Schedules and complaints remain later phases."
       />
       <Alert tone="info" title="Your account only" className="mb-6">
         This portal is limited to your own information. Other members’ records stay hidden.
