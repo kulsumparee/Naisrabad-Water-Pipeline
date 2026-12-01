@@ -49,7 +49,7 @@ export function LoginPage() {
             <Label htmlFor="password" className="mb-0">
               Password
             </Label>
-            <span className="text-sm text-slate-400">Password reset in Phase 1</span>
+            <span className="text-sm text-slate-600">Password reset in Phase 1</span>
           </div>
           <Input
             id="password"

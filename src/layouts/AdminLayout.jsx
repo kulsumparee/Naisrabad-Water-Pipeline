@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react'
-import { NavLink, Outlet, useLocation } from 'react-router-dom'
+import { useEffect, useMemo, useState } from 'react'
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Menu, X } from 'lucide-react'
 import { BrandMark } from '../components/common/BrandMark'
 import { PhaseBanner } from '../components/common/PhaseBanner'
@@ -38,7 +38,19 @@ export function AdminLayout() {
   const { previewRole, setPreviewRole, profile } = usePreview()
   const [mobileOpen, setMobileOpen] = useState(false)
   const location = useLocation()
+  const navigate = useNavigate()
   const groups = useMemo(() => filterNavGroups(adminNavGroups, previewRole), [previewRole])
+
+  useEffect(() => {
+    const allowed = groups.flatMap((group) => group.items)
+    const isAllowed = allowed.some((item) => {
+      if (item.end) return location.pathname === item.to
+      return location.pathname === item.to || location.pathname.startsWith(`${item.to}/`)
+    })
+    if (!isAllowed) {
+      navigate('/admin', { replace: true })
+    }
+  }, [groups, location.pathname, navigate])
 
   const pageTitle = useMemo(() => {
     const match = groups.flatMap((group) => group.items).find((item) => {
@@ -76,8 +88,8 @@ export function AdminLayout() {
           <BrandMark inverted />
           <Button
             variant="ghost"
-            size="sm"
-            className="text-white hover:bg-white/10 lg:hidden"
+            size="md"
+            className="px-2 text-white hover:bg-white/10 lg:hidden"
             onClick={() => setMobileOpen(false)}
             aria-label="Close sidebar"
           >
@@ -109,8 +121,8 @@ export function AdminLayout() {
           <div className="flex min-h-16 items-center gap-3 px-4">
             <Button
               variant="ghost"
-              size="sm"
-              className="lg:hidden"
+              size="md"
+              className="px-2 lg:hidden"
               onClick={() => setMobileOpen(true)}
               aria-label="Open navigation"
             >
