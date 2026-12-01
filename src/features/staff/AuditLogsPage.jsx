@@ -37,7 +37,7 @@ export function AuditLogsPage() {
     <div>
       <PageHeader
         title="Audit logs"
-        description="Security events for account creation, activation and password resets. Passwords, CNIC numbers and phone numbers are redacted."
+        description="Security events for accounts, billing, connections and announcements. Passwords, CNIC numbers and phone numbers are redacted."
       />
       {error ? <Alert tone="danger" className="mb-4">{error}</Alert> : null}
       <Card>

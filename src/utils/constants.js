@@ -96,3 +96,43 @@ export const PAYMENT_KIND_LABELS = {
   collection: 'Bill collection',
   advance: 'Advance',
 }
+
+export const WEEKDAYS = [
+  'monday',
+  'tuesday',
+  'wednesday',
+  'thursday',
+  'friday',
+  'saturday',
+  'sunday',
+]
+
+export const WEEKDAY_LABELS = {
+  monday: 'Monday',
+  tuesday: 'Tuesday',
+  wednesday: 'Wednesday',
+  thursday: 'Thursday',
+  friday: 'Friday',
+  saturday: 'Saturday',
+  sunday: 'Sunday',
+}
+
+export const ANNOUNCEMENT_TYPES = {
+  GENERAL: 'general',
+  INTERRUPTION: 'interruption',
+}
+
+export const ANNOUNCEMENT_TYPE_LABELS = {
+  [ANNOUNCEMENT_TYPES.GENERAL]: 'Committee notice',
+  [ANNOUNCEMENT_TYPES.INTERRUPTION]: 'Water interruption',
+}
+
+export const ANNOUNCEMENT_AUDIENCES = {
+  ALL: 'all_members',
+  AREA: 'area',
+}
+
+export const ANNOUNCEMENT_AUDIENCE_LABELS = {
+  [ANNOUNCEMENT_AUDIENCES.ALL]: 'All members',
+  [ANNOUNCEMENT_AUDIENCES.AREA]: 'One village area',
+}

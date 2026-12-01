@@ -43,3 +43,12 @@ Rollback: `20251201_phase2_areas_members_connections.rollback.sql`.
 4. Save the committee fee structure before generating bills. Do not hardcode amounts.
 
 Rollback: `20251201_phase3_billing_payments.rollback.sql`.
+
+## Phase 4
+
+1. Apply Phase 3 first.
+2. Run `20251201_phase4_schedules_announcements.sql`.
+3. Run `20251201_phase4_schedules_announcements.verify.sql`.
+4. Create weekly water times per village area, then publish announcements. Members only see their area and published in-date notices.
+
+Rollback: `20251201_phase4_schedules_announcements.rollback.sql`.

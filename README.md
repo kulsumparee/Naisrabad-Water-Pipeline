@@ -2,7 +2,7 @@
 
 Administrative and member portal for the Nasirabad water pipeline service in Nasirabad, Hunza, Gilgit-Baltistan, Pakistan.
 
-The application is English-only and left-to-right. **Phase 3 is live:** configurable billing policy, monthly bills, payments, receipts, and member-portal finance — on top of areas, members and connections.
+The application is English-only and left-to-right. **Phase 4 is live:** weekly water schedules by village area, interruption notices, committee announcements, and in-app member notifications — on top of billing, members and connections.
 
 Production UI: `https://naisrabad-water-pipeline.vercel.app`
 
@@ -20,6 +20,7 @@ Production UI: `https://naisrabad-water-pipeline.vercel.app`
 | Edge Functions | Deployed |
 | Areas, members, connections | Live |
 | Billing, payments, receipts | Live (amounts come from saved committee policy) |
+| Water schedules, announcements, notifications | Live |
 
 Public registration is disabled. Staff accounts are created by Super Admin. Committee staff register members and connection applications. Cashiers never receive CNIC values.
 
@@ -77,11 +78,20 @@ Rollback: `supabase/migrations/20251201_phase2_areas_members_connections.rollbac
 
 Rollback: `supabase/migrations/20251201_phase3_billing_payments.rollback.sql`.
 
+## Phase 4 on a new project
+
+1. Apply Phase 3 first.
+2. Run `supabase/migrations/20251201_phase4_schedules_announcements.sql`.
+3. Run `supabase/migrations/20251201_phase4_schedules_announcements.verify.sql`.
+4. Committee or Super Admin create weekly distribution times per village area, then publish announcements or interruption notices. Members see only their area’s schedule and published notices.
+
+Rollback: `supabase/migrations/20251201_phase4_schedules_announcements.rollback.sql`.
+
 ## Security
 
 - Frontend uses only the anonymous key.
 - Privileged account operations run in Edge Functions.
-- RLS is enabled on `profiles` and `audit_logs`.
+- RLS is enabled on every table, including schedules, announcements and notifications.
 - Helper functions live in the `private` schema with a locked `search_path`.
 - Users cannot change their own role.
 - The last active Super Admin cannot be deactivated or demoted.
@@ -89,23 +99,26 @@ Rollback: `supabase/migrations/20251201_phase3_billing_payments.rollback.sql`.
 - Cashiers have no CNIC fields in Phase 1 (those fields are not on profiles).
 - Members can only read their own profile.
 
-## Role access (Phase 1)
+## Role access
 
 | Role | Can sign in | Sees |
 | --- | --- | --- |
-| Super Admin | Yes | Staff workspace, staff accounts, audit logs, settings |
-| Committee | Yes | Staff workspace without staff/settings/audit |
-| Cashier | Yes | Dashboard, payments and reports placeholders |
-| Member | Yes | Member portal only |
+| Super Admin | Yes | Staff workspace, staff accounts, audit logs, settings, schedules and announcements |
+| Committee | Yes | Staff workspace without staff/settings/audit; can publish schedules and announcements |
+| Cashier | Yes | Dashboard, payments and reports; no CNIC, no schedule/announcement write |
+| Member | Yes | Own connections, bills, receipts, area schedule, published announcements and own notifications |
 | Anonymous | Sign-in only | No tables |
 
 ## Project structure
 
 ```
 src/
-  features/auth/     Login, password change, reset
-  features/staff/    Staff accounts and audit logs
-  lib/supabase.js    Browser client (anon key only)
+  features/auth/            Login, password change, reset
+  features/staff/           Staff accounts, audit logs, settings
+  features/schedules/       Weekly water times and member schedule
+  features/announcements/   Committee notices and interruptions
+  features/notifications/   In-app notices
+  lib/supabase.js           Browser client (anon key only)
 supabase/
   migrations/        Apply manually
   functions/         Privileged operations

@@ -151,7 +151,7 @@ export function DashboardPage() {
         <Card>
           <CardHeader
             title="Recent connection activity"
-            description="Latest applications and approved connections. Water schedules remain a later phase."
+            description="Latest applications and approved connections. Water schedules and announcements are live for committee staff."
           />
           <Table
             columns={[

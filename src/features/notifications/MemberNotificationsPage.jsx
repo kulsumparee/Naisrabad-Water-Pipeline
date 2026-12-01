@@ -1,21 +1,99 @@
-import { PlaceholderPage } from '../../components/common/PlaceholderPage'
+import { useCallback, useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { PageHeader } from '../../components/common/PageHeader'
+import { Alert } from '../../components/ui/Alert'
+import { Badge } from '../../components/ui/Badge'
+import { Button } from '../../components/ui/Button'
+import { Card } from '../../components/ui/Card'
+import { Spinner } from '../../components/ui/Spinner'
+import { supabase } from '../../lib/supabase'
+import { formatDateTime } from '../../utils/datetime'
+
+const KIND_LABELS = {
+  general: 'Committee notice',
+  interruption: 'Water interruption',
+}
 
 export function MemberNotificationsPage() {
+  const [rows, setRows] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+
+  const load = useCallback(async () => {
+    setError('')
+    const { data, error: loadError } = await supabase
+      .from('notifications')
+      .select('id, title, body, kind, link_path, read_at, created_at')
+      .order('created_at', { ascending: false })
+      .limit(50)
+
+    if (loadError) {
+      setError(loadError.message)
+      setRows([])
+    } else {
+      setRows(data || [])
+    }
+    setLoading(false)
+  }, [])
+
+  useEffect(() => {
+    load()
+  }, [load])
+
+  async function markRead(row) {
+    if (row.read_at) return
+    const { error: rpcError } = await supabase.rpc('mark_notification_read', { target: row.id })
+    if (rpcError) {
+      setError(rpcError.message)
+      return
+    }
+    await load()
+  }
+
   return (
-    <PlaceholderPage
-      title="Notifications"
-      description="Bills, interruption notices and complaint updates for the signed-in member."
-      moduleName="member notifications"
-      plannedWork={[
-        'Show unread and recent notifications.',
-        'Link to the related bill, schedule or complaint.',
-        'Keep other members’ notifications hidden.',
-      ]}
-      sampleColumns={[
-        { key: 'time', label: 'Time' },
-        { key: 'message', label: 'Message' },
-        { key: 'status', label: 'Status' },
-      ]}
-    />
+    <div>
+      <PageHeader
+        title="Notifications"
+        description="Updates about committee notices and water interruptions for your account only."
+      />
+
+      {error ? <Alert tone="danger" className="mb-4">{error}</Alert> : null}
+
+      <Card>
+        {loading ? (
+          <Spinner label="Loading notifications" />
+        ) : rows.length === 0 ? (
+          <p className="text-sm text-slate-600">You have no notifications yet.</p>
+        ) : (
+          <ul className="divide-y divide-slate-100">
+            {rows.map((row) => (
+              <li key={row.id} className="flex flex-col gap-2 py-4 sm:flex-row sm:items-start sm:justify-between">
+                <div>
+                  <div className="mb-1 flex flex-wrap items-center gap-2">
+                    <Badge tone={row.read_at ? 'neutral' : 'accent'}>
+                      {row.read_at ? 'Read' : 'Unread'}
+                    </Badge>
+                    <span className="text-xs text-slate-500">{KIND_LABELS[row.kind] || row.kind}</span>
+                    <span className="text-xs text-slate-500">{formatDateTime(row.created_at)}</span>
+                  </div>
+                  <p className="font-medium text-brand-900">{row.title}</p>
+                  <p className="mt-1 text-sm text-slate-600">{row.body}</p>
+                  {row.link_path ? (
+                    <Link to={row.link_path} className="mt-2 inline-block text-sm font-medium text-brand-700 hover:underline">
+                      Open related page
+                    </Link>
+                  ) : null}
+                </div>
+                {row.read_at ? null : (
+                  <Button size="sm" variant="outline" onClick={() => markRead(row)}>
+                    Mark read
+                  </Button>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+    </div>
   )
 }
