@@ -1,5 +1,5 @@
 import { canCreateRole, cleanName, generateTemporaryPassword, isEmail, requireCaller, writeAudit } from '../_shared/auth.js'
-import { json, preflight } from '../_shared/http.js'
+import { json, preflight, unexpected } from '../_shared/http.js'
 
 Deno.serve(async (request) => {
   const pre = preflight(request)
@@ -72,7 +72,7 @@ Deno.serve(async (request) => {
       role,
       temporaryPassword,
     })
-  } catch (error) {
-    return json(request, 500, { error: error.message || 'Unexpected error' })
+  } catch {
+    return unexpected(request)
   }
 })

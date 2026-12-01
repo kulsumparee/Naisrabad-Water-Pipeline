@@ -2,7 +2,7 @@
 
 Administrative and member portal for the Nasirabad water pipeline service in Nasirabad, Hunza, Gilgit-Baltistan, Pakistan.
 
-The application is English-only and left-to-right. **Phase 6 is live:** members can submit service complaints, committee staff track complaints and maintenance, and reports plus the dashboard show collections, outstanding balances and today’s water times.
+The application is English-only and left-to-right. **Phase 7 is live:** the full system is in production with forced Row Level Security, tightened Edge Function CORS, and a go-live checklist.
 
 Production UI: `https://naisrabad-water-pipeline.vercel.app`
 
@@ -23,6 +23,7 @@ Production UI: `https://naisrabad-water-pipeline.vercel.app`
 | Water schedules, announcements, notifications | Live |
 | Member household portal extras | Live |
 | Complaints, maintenance, reports | Live |
+| Security hardening and go-live checks | Live |
 
 Public registration is disabled. Staff accounts are created by Super Admin. Committee staff register members and connection applications. Cashiers never receive CNIC values.
 
@@ -107,11 +108,33 @@ Rollback: `supabase/migrations/20251201_phase5_member_portal.rollback.sql`.
 
 Rollback: `supabase/migrations/20251201_phase6_complaints_maintenance.rollback.sql`.
 
+## Phase 7 on a new project
+
+1. Apply Phase 6 first.
+2. Run `supabase/migrations/20251201_phase7_hardening.sql`.
+3. Run `supabase/migrations/20251201_phase7_hardening.verify.sql`. Expect empty result sets (no missing RLS, no anonymous table or function access, no SECURITY DEFINER function without `search_path`).
+4. Deploy Edge Functions (`supabase functions deploy --use-api`) so CORS and password-reset redirects stay limited to this site.
+5. In the Super Admin **Settings** page, walk through the go-live checklist. In the Supabase dashboard: keep sign-ups off, confirm `/reset-password` redirect URLs, enable backups, and enable leaked-password protection.
+
+Rollback: `supabase/migrations/20251201_phase7_hardening.rollback.sql`. This turns off forced RLS only; it does not reopen anonymous access.
+
+## Go-live checklist
+
+- [ ] Public registration disabled
+- [ ] Service-role key only in Edge Function secrets, never in Vercel `VITE_` variables
+- [ ] Auth redirect URLs: production `/reset-password` and `http://127.0.0.1:3847/reset-password`
+- [ ] Database backups (PITR or daily) enabled
+- [ ] Leaked-password protection enabled
+- [ ] Super Admin uses a unique password
+- [ ] Cashiers cannot open Members, Complaints or Maintenance, and never see CNIC
+- [ ] A member login sees only that household
+
 ## Security
 
 - Frontend uses only the anonymous key.
 - Privileged account operations run in Edge Functions.
-- RLS is enabled on every table, including schedules, announcements and notifications.
+- RLS is enabled and forced on every public table.
+- Anonymous roles have no table grants and cannot execute application functions.
 - Helper functions live in the `private` schema with a locked `search_path`.
 - Users cannot change their own role.
 - The last active Super Admin cannot be deactivated or demoted.

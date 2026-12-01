@@ -1,0 +1,27 @@
+BEGIN;
+
+DROP INDEX IF EXISTS public.notifications_unread_idx;
+DROP INDEX IF EXISTS public.maintenance_jobs_assigned_idx;
+DROP INDEX IF EXISTS public.complaints_assigned_idx;
+
+ALTER TABLE public.maintenance_sequences NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.complaint_sequences NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.maintenance_jobs NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.complaints NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.notifications NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.announcements NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.distribution_slots NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.receipt_sequences NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.receipts NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.payments NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.bills NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.billing_policies NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.connection_status_events NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.connections NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.member_identity NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.members NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.areas NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.audit_logs NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.profiles NO FORCE ROW LEVEL SECURITY;
+
+COMMIT;

@@ -1,5 +1,5 @@
 import { generateTemporaryPassword, requireCaller, writeAudit } from '../_shared/auth.js'
-import { json, preflight } from '../_shared/http.js'
+import { json, preflight, unexpected } from '../_shared/http.js'
 
 Deno.serve(async (request) => {
   const pre = preflight(request)
@@ -47,7 +47,7 @@ Deno.serve(async (request) => {
     await writeAudit(caller.admin, caller.profile.id, 'temporary_password_issued', 'profile', userId, {})
 
     return json(request, 200, { userId, temporaryPassword })
-  } catch (error) {
-    return json(request, 500, { error: error.message || 'Unexpected error' })
+  } catch {
+    return unexpected(request)
   }
 })

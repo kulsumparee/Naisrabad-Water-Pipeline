@@ -70,3 +70,12 @@ Rollback: `20251201_phase5_member_portal.rollback.sql`.
 4. Members submit complaints. Committee staff update tickets and log maintenance. Reports use stored bills and payments only.
 
 Rollback: `20251201_phase6_complaints_maintenance.rollback.sql`.
+
+## Phase 7
+
+1. Apply Phase 6 first.
+2. Run `20251201_phase7_hardening.sql`.
+3. Run `20251201_phase7_hardening.verify.sql`. All four queries should return zero rows.
+4. Redeploy Edge Functions so CORS and reset redirects stay limited to this site.
+
+Rollback: `20251201_phase7_hardening.rollback.sql`.

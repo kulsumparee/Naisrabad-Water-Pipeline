@@ -8,7 +8,7 @@ import {
   requireCaller,
   writeAudit,
 } from '../_shared/auth.js'
-import { json, preflight } from '../_shared/http.js'
+import { json, preflight, unexpected } from '../_shared/http.js'
 
 Deno.serve(async (request) => {
   const pre = preflight(request)
@@ -136,7 +136,6 @@ Deno.serve(async (request) => {
       member_code: member.member_code,
       has_cnic: Boolean(cnic),
       has_portal: Boolean(userId),
-      phone,
     })
 
     return json(request, 200, {
@@ -145,7 +144,7 @@ Deno.serve(async (request) => {
       email: email || null,
       temporaryPassword,
     })
-  } catch (error) {
-    return json(request, 500, { error: error.message || 'Unexpected error' })
+  } catch {
+    return unexpected(request)
   }
 })
