@@ -1,13 +1,13 @@
 import { BrowserRouter } from 'react-router-dom'
-import { PreviewProvider } from './context/PreviewContext'
+import { AuthProvider } from './context/AuthContext'
 import { AppRoutes } from './routes/AppRoutes'
 
 export default function App() {
   return (
     <BrowserRouter>
-      <PreviewProvider>
+      <AuthProvider>
         <AppRoutes />
-      </PreviewProvider>
+      </AuthProvider>
     </BrowserRouter>
   )
 }

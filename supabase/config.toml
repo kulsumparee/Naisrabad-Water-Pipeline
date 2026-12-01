@@ -1,0 +1,18 @@
+project_id = "nasirabad-water-pipeline"
+
+[auth]
+enable_signup = false
+enable_anonymous_sign_ins = false
+enable_confirmations = false
+
+[functions.create-account]
+verify_jwt = true
+
+[functions.set-account-status]
+verify_jwt = true
+
+[functions.set-temporary-password]
+verify_jwt = true
+
+[functions.request-password-reset]
+verify_jwt = false

@@ -17,3 +17,8 @@ export const ROLE_LABELS = {
 }
 
 export const STAFF_ROLES = [ROLES.SUPER_ADMIN, ROLES.COMMITTEE, ROLES.CASHIER]
+export const CREATABLE_ROLES = [ROLES.SUPER_ADMIN, ROLES.COMMITTEE, ROLES.CASHIER, ROLES.MEMBER]
+
+export function homePathForRole(role) {
+  return role === ROLES.MEMBER ? '/member' : '/admin'
+}

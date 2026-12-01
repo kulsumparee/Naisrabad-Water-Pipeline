@@ -2,14 +2,12 @@ import { useEffect, useMemo, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Menu, X } from 'lucide-react'
 import { BrandMark } from '../components/common/BrandMark'
-import { PhaseBanner } from '../components/common/PhaseBanner'
 import { UserMenu } from '../components/common/UserMenu'
 import { Button } from '../components/ui/Button'
-import { Select } from '../components/ui/Select'
-import { usePreview } from '../context/usePreview'
+import { useAuth } from '../context/useAuth'
 import { adminNavGroups, filterNavGroups } from '../routes/navConfig'
 import { cn } from '../utils/cn'
-import { ROLE_LABELS, ROLES, STAFF_ROLES } from '../utils/constants'
+import { ROLE_LABELS, ROLES } from '../utils/constants'
 
 function NavItem({ item, onNavigate }) {
   const Icon = item.icon
@@ -35,11 +33,11 @@ function NavItem({ item, onNavigate }) {
 }
 
 export function AdminLayout() {
-  const { previewRole, setPreviewRole, profile } = usePreview()
+  const { profile } = useAuth()
   const [mobileOpen, setMobileOpen] = useState(false)
   const location = useLocation()
   const navigate = useNavigate()
-  const groups = useMemo(() => filterNavGroups(adminNavGroups, previewRole), [previewRole])
+  const groups = useMemo(() => filterNavGroups(adminNavGroups, profile.role), [profile.role])
 
   useEffect(() => {
     const allowed = groups.flatMap((group) => group.items)
@@ -113,10 +111,6 @@ export function AdminLayout() {
       </aside>
 
       <div className="lg:pl-72">
-        <PhaseBanner>
-          Phase 0 layout preview only. This is not a signed-in session. Authentication,
-          roles and data access will be enforced in Phase 1.
-        </PhaseBanner>
         <header className="sticky top-0 z-20 border-b border-slate-200 bg-white">
           <div className="flex min-h-16 items-center gap-3 px-4">
             <Button
@@ -131,49 +125,16 @@ export function AdminLayout() {
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-semibold text-brand-950">{pageTitle}</p>
               <p className="hidden text-xs text-slate-500 sm:block">
-                Previewing {ROLE_LABELS[previewRole]} navigation
+                Signed in as {ROLE_LABELS[profile.role]}
               </p>
             </div>
-            <label className="hidden items-center gap-2 text-sm text-slate-600 md:flex">
-              <span>Preview role</span>
-              <Select
-                value={previewRole}
-                onChange={(event) => setPreviewRole(event.target.value)}
-                className="min-h-10 w-44 py-0 text-sm"
-                aria-label="Preview staff role"
-              >
-                {STAFF_ROLES.map((role) => (
-                  <option key={role} value={role}>
-                    {ROLE_LABELS[role]}
-                  </option>
-                ))}
-              </Select>
-            </label>
-            <UserMenu name={profile.name} role={previewRole} />
-          </div>
-          <div className="border-t border-slate-100 px-4 py-2 md:hidden">
-            <label className="block text-xs font-medium text-slate-500" htmlFor="mobile-preview-role">
-              Preview role
-            </label>
-            <Select
-              id="mobile-preview-role"
-              value={previewRole}
-              onChange={(event) => setPreviewRole(event.target.value)}
-              className="mt-1 min-h-11 text-sm"
-            >
-              {STAFF_ROLES.map((role) => (
-                <option key={role} value={role}>
-                  {ROLE_LABELS[role]}
-                </option>
-              ))}
-            </Select>
+            <UserMenu />
           </div>
         </header>
         <main id="main-content" className="px-4 py-6 sm:px-6 lg:px-8">
-          {previewRole === ROLES.CASHIER ? (
+          {profile.role === ROLES.CASHIER ? (
             <p className="mb-4 rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600">
-              Cashier preview: member records will show only the fields needed for
-              payment collection. CNIC details stay hidden.
+              Cashier access is limited to payment collection. CNIC details are never shown.
             </p>
           ) : null}
           <Outlet />

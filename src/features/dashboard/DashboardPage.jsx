@@ -16,12 +16,12 @@ export function DashboardPage() {
     <div>
       <PageHeader
         title="Dashboard"
-        description="Operational overview for Nasirabad water pipeline services. Live totals will appear after the database is connected."
+        description="Operational overview for Nasirabad water pipeline services. Member, billing and distribution totals will appear in later phases."
       />
 
-      <Alert tone="info" title="Awaiting live data" className="mb-6">
-        Metric cards show placeholders only. They are not sample production figures
-        and will be replaced by authenticated queries in later phases.
+      <Alert tone="info" title="Phase 1 authentication is active" className="mb-6">
+        Sign-in, roles and staff accounts are enforced in the database. Dashboard metrics stay
+        empty until member and billing data is added.
       </Alert>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">

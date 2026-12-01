@@ -2,7 +2,7 @@
 
 Administrative and member portal for the Nasirabad water pipeline service in Nasirabad, Hunza, Gilgit-Baltistan, Pakistan.
 
-The application is English-only, left-to-right, and is being built in approved phases. **Phase 0 is complete: project setup, design system, layouts and navigation.** Authentication, database and business logic are not connected yet.
+The application is English-only and left-to-right. **Phase 1 is in progress: database foundation, authentication, profiles, roles and security.**
 
 ## Current status
 
@@ -10,15 +10,16 @@ The application is English-only, left-to-right, and is being built in approved p
 | --- | --- |
 | Vite + React (JavaScript) | Ready |
 | Tailwind CSS v4 | Ready |
-| React Router and Lucide | Ready |
-| Login page (design only) | Ready |
-| Staff and member layouts | Ready |
-| Supabase client | Not connected |
-| Authentication | Not implemented |
-| Database migrations | Not created |
-| Billing rules and fee amounts | Intentionally not hardcoded |
+| Login, password change, password reset | Ready (requires Supabase) |
+| Role-based staff and member layouts | Ready |
+| Super Admin staff accounts | Ready |
+| Audit logs | Ready |
+| Row Level Security | SQL provided, apply manually |
+| Edge Functions | Source provided, deploy manually |
+| Areas, members, connections | Placeholder (Phase 2) |
+| Billing amounts and due dates | Not hardcoded; wait for committee policy |
 
-Sign-in does not authenticate anyone. The “Preview staff workspace” and “Preview member portal” links on the login page exist only so layouts can be reviewed.
+Public registration is disabled. Staff accounts are created by Super Admin. Member records will be created by committee staff in Phase 2.
 
 ## Local setup
 
@@ -27,73 +28,65 @@ Requirements: Node.js 20 or later, and npm.
 ```bash
 npm install
 cp .env.example .env.local
+# Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY
 npm run dev
 ```
 
 The development server listens on `http://127.0.0.1:3847`.
 
-| Script | Purpose |
-| --- | --- |
-| `npm run dev` | Start the Vite development server |
-| `npm run build` | Production build |
-| `npm run preview` | Serve the production build locally |
-| `npm run lint` | Run Oxlint |
+Never put the Supabase service-role key in `.env.local` or any frontend file. Edge Functions use it only on the server.
 
-`.env.local` is ignored by git. Do not add a Supabase service-role key to any frontend environment file. Phase 0 does not read these variables yet.
+## Phase 1 database setup
 
-## Layout preview
+SQL is not applied automatically.
 
-- `/login` — sign-in screen (frontend only)
-- `/admin` — staff workspace with sidebar navigation
-- `/member` — member portal with mobile bottom navigation
+1. Create a Supabase project.
+2. Disable public sign-ups (Authentication → Providers → Email).
+3. In the SQL editor, run `supabase/migrations/20251201_phase1_auth_security.sql`.
+4. Run `supabase/migrations/20251201_phase1_auth_security.verify.sql`.
+5. Create the first Auth user in the dashboard (email + temporary password).
+6. Bootstrap Super Admin (postgres role only):
 
-In the staff workspace, use **Preview role** to switch Super Admin, Committee and Cashier navigation. This is not a login and does not grant permissions.
+```sql
+SELECT private.bootstrap_first_super_admin('you@example.com', 'Your Name');
+```
+
+7. Deploy functions (`supabase functions deploy …`). See `supabase/migrations/README.md`.
+8. Sign in and change the temporary password.
+
+Rollback: `supabase/migrations/20251201_phase1_auth_security.rollback.sql`.
+
+## Security
+
+- Frontend uses only the anonymous key.
+- Privileged account operations run in Edge Functions.
+- RLS is enabled on `profiles` and `audit_logs`.
+- Helper functions live in the `private` schema with a locked `search_path`.
+- Users cannot change their own role.
+- The last active Super Admin cannot be deactivated or demoted.
+- Passwords, CNIC numbers and phone numbers are redacted in audit logs.
+- Cashiers have no CNIC fields in Phase 1 (those fields are not on profiles).
+- Members can only read their own profile.
+
+## Role access (Phase 1)
+
+| Role | Can sign in | Sees |
+| --- | --- | --- |
+| Super Admin | Yes | Staff workspace, staff accounts, audit logs, settings |
+| Committee | Yes | Staff workspace without staff/settings/audit |
+| Cashier | Yes | Dashboard, payments and reports placeholders |
+| Member | Yes | Member portal only |
+| Anonymous | Sign-in only | No tables |
 
 ## Project structure
 
 ```
 src/
-  assets/
-  components/
-    ui/
-    common/
-  context/
-  layouts/
-  routes/
-  features/
-    auth/
-    dashboard/
-    staff/
-    members/
-    areas/
-    connections/
-    billing/
-    payments/
-    schedules/
-    complaints/
-    maintenance/
-    announcements/
-    notifications/
-    reports/
-  lib/
-    supabase.js
-  utils/
+  features/auth/     Login, password change, reset
+  features/staff/    Staff accounts and audit logs
+  lib/supabase.js    Browser client (anon key only)
 supabase/
-  migrations/
-  tests/
-  functions/
+  migrations/        Apply manually
+  functions/         Privileged operations
+  tests/             Role and anonymous checks
 ```
-
-## Security notes
-
-- Public registration is disabled by design.
-- The frontend will only ever use the Supabase anonymous key.
-- Privileged work will run in Edge Functions with the service-role key kept off the client.
-- Row Level Security will be required on every exposed table starting in Phase 1.
-- Cashiers must never see CNIC fields.
-- Members must only see their own records.
-- Passwords, CNIC numbers and phone numbers must not appear in audit logs.
-
-## Next phase
-
-Phase 1 (database foundation, authentication, profiles, roles and security) will not start until it is explicitly approved. SQL migrations will be provided separately and will not be applied automatically.

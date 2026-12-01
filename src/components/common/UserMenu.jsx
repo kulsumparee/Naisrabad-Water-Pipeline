@@ -1,11 +1,14 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
 import { ChevronDown, LogOut } from 'lucide-react'
 import { Button } from '../ui/Button'
+import { useAuth } from '../../context/useAuth'
 import { ROLE_LABELS } from '../../utils/constants'
 
-export function UserMenu({ name, role, compact = false }) {
+export function UserMenu({ compact = false }) {
+  const { profile, signOut } = useAuth()
   const [open, setOpen] = useState(false)
+  const name = profile?.full_name || 'Account'
+  const role = profile?.role
   const initials = name
     .split(' ')
     .map((part) => part[0])
@@ -40,15 +43,18 @@ export function UserMenu({ name, role, compact = false }) {
           className="absolute right-0 z-20 mt-1 w-56 rounded-lg border border-slate-200 bg-white p-2 shadow-lg"
         >
           <p className="px-2 py-1.5 text-sm font-medium text-brand-900">{name}</p>
-          <p className="px-2 pb-2 text-xs text-slate-500">{ROLE_LABELS[role]} preview</p>
-          <Link
-            to="/login"
-            className="flex min-h-10 items-center gap-2 rounded-md px-2 text-sm text-slate-700 hover:bg-slate-50"
-            onClick={() => setOpen(false)}
+          <p className="px-2 pb-2 text-xs text-slate-500">{ROLE_LABELS[role]}</p>
+          <button
+            type="button"
+            className="flex min-h-10 w-full items-center gap-2 rounded-md px-2 text-left text-sm text-slate-700 hover:bg-slate-50"
+            onClick={async () => {
+              setOpen(false)
+              await signOut()
+            }}
           >
             <LogOut className="size-4" aria-hidden="true" />
-            Return to sign-in
-          </Link>
+            Sign out
+          </button>
         </div>
       ) : null}
     </div>

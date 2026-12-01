@@ -1,15 +1,10 @@
 import { NavLink, Outlet } from 'react-router-dom'
 import { BrandMark } from '../components/common/BrandMark'
-import { PhaseBanner } from '../components/common/PhaseBanner'
 import { UserMenu } from '../components/common/UserMenu'
-import { usePreview } from '../context/usePreview'
 import { memberBottomNavItems, memberNavItems } from '../routes/navConfig'
 import { cn } from '../utils/cn'
-import { ROLES } from '../utils/constants'
 
 export function MemberLayout() {
-  const { profile } = usePreview()
-
   return (
     <div className="min-h-screen bg-surface pb-20 md:pb-0">
       <a
@@ -18,19 +13,12 @@ export function MemberLayout() {
       >
         Skip to main content
       </a>
-      <PhaseBanner>
-        Phase 0 member portal preview. This is not a signed-in session. Members will
-        only see their own records after authentication is connected.
-      </PhaseBanner>
       <header className="sticky top-0 z-20 border-b border-slate-200 bg-white">
         <div className="mx-auto flex min-h-16 max-w-5xl items-center justify-between gap-3 px-4">
           <BrandMark compact />
-          <UserMenu name={profile.name} role={ROLES.MEMBER} compact />
+          <UserMenu compact />
         </div>
-        <nav
-          className="hidden border-t border-slate-100 md:block"
-          aria-label="Member navigation"
-        >
+        <nav className="hidden border-t border-slate-100 md:block" aria-label="Member navigation">
           <div className="mx-auto flex max-w-5xl gap-1 overflow-x-auto px-4 py-2">
             {memberNavItems.map((item) => {
               const Icon = item.icon

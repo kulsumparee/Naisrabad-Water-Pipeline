@@ -2,6 +2,7 @@ import {
   BarChart3,
   Bell,
   CalendarDays,
+  ClipboardList,
   Droplets,
   FileText,
   Home,
@@ -126,6 +127,12 @@ export const adminNavGroups = [
   {
     label: 'System',
     items: [
+      {
+        to: '/admin/audit',
+        label: 'Audit logs',
+        icon: ClipboardList,
+        roles: [ROLES.SUPER_ADMIN],
+      },
       {
         to: '/admin/settings',
         label: 'Settings',

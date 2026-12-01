@@ -1,13 +1,18 @@
-/**
- * Supabase client — reserved for Phase 1.
- *
- * Do not initialize a client here until environment variables are configured
- * and authentication work is approved. Never import or expose the
- * service-role key in frontend code.
- *
- * Expected public variables (see .env.example):
- * - VITE_SUPABASE_URL
- * - VITE_SUPABASE_ANON_KEY
- */
+import { createClient } from '@supabase/supabase-js'
 
-export const supabase = null
+const url = import.meta.env.VITE_SUPABASE_URL || ''
+const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || ''
+
+export function isSupabaseConfigured() {
+  return url.startsWith('https://') && anonKey.length > 20
+}
+
+export const supabase = isSupabaseConfigured()
+  ? createClient(url, anonKey, {
+      auth: {
+        persistSession: true,
+        autoRefreshToken: true,
+        detectSessionInUrl: true,
+      },
+    })
+  : null

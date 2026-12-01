@@ -54,11 +54,11 @@ export function MemberHomePage() {
     <div>
       <PageHeader
         title="Member portal"
-        description="Your connections, bills, receipts and water schedule will appear here after you sign in."
+        description="You are signed in. Connections, bills, receipts and schedules will appear here in later phases. Other members’ records stay hidden."
       />
-      <Alert tone="info" title="Preview only" className="mb-6">
-        This home screen is for layout review. Members will only see their own
-        information once authentication is connected.
+      <Alert tone="info" title="Your account only" className="mb-6">
+        This portal is limited to your own information. Bills and schedules will be connected
+        when those modules are built.
       </Alert>
       <div className="grid gap-3 sm:grid-cols-2">
         {shortcuts.map((item) => {

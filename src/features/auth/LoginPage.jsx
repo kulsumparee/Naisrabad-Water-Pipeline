@@ -1,19 +1,47 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
 import { Input } from '../../components/ui/Input'
 import { Label } from '../../components/ui/Label'
-import { APP_FULL_NAME } from '../../utils/constants'
+import { useAuth } from '../../context/useAuth'
+import { APP_FULL_NAME, homePathForRole } from '../../utils/constants'
+import { isValidEmail } from '../../utils/validation'
 
 export function LoginPage() {
+  const { configured, signIn, authError } = useAuth()
+  const navigate = useNavigate()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [submitted, setSubmitted] = useState(false)
+  const [error, setError] = useState('')
+  const [submitting, setSubmitting] = useState(false)
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault()
-    setSubmitted(true)
+    setError('')
+
+    if (!isValidEmail(email)) {
+      setError('Enter a valid email address.')
+      return
+    }
+    if (!password) {
+      setError('Enter your password.')
+      return
+    }
+
+    setSubmitting(true)
+    try {
+      const profile = await signIn(email, password)
+      if (profile.must_change_password) {
+        navigate('/change-password', { replace: true })
+        return
+      }
+      navigate(homePathForRole(profile.role), { replace: true })
+    } catch (submitError) {
+      setError(submitError.message)
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   return (
@@ -29,6 +57,13 @@ export function LoginPage() {
         </p>
       </div>
 
+      {!configured ? (
+        <Alert tone="warning" title="Supabase is not configured" className="mt-6">
+          Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to the environment, apply the Phase 1
+          SQL migration, then sign in. Public registration stays disabled.
+        </Alert>
+      ) : null}
+
       <form className="mt-6 space-y-4" onSubmit={handleSubmit} noValidate>
         <div>
           <Label htmlFor="email">Email address</Label>
@@ -42,6 +77,7 @@ export function LoginPage() {
             onChange={(event) => setEmail(event.target.value)}
             placeholder="name@example.com"
             required
+            disabled={!configured || submitting}
           />
         </div>
         <div>
@@ -49,7 +85,9 @@ export function LoginPage() {
             <Label htmlFor="password" className="mb-0">
               Password
             </Label>
-            <span className="text-sm text-slate-600">Password reset in Phase 1</span>
+            <Link to="/forgot-password" className="text-sm font-medium text-brand-700 hover:text-brand-800">
+              Forgot password
+            </Link>
           </div>
           <Input
             id="password"
@@ -59,17 +97,17 @@ export function LoginPage() {
             value={password}
             onChange={(event) => setPassword(event.target.value)}
             required
+            disabled={!configured || submitting}
           />
         </div>
-        <Button type="submit" size="lg" className="w-full">
-          Sign in
+        <Button type="submit" size="lg" className="w-full" disabled={!configured || submitting}>
+          {submitting ? 'Signing in…' : 'Sign in'}
         </Button>
       </form>
 
-      {submitted ? (
-        <Alert tone="warning" title="Authentication is not connected yet" className="mt-4">
-          This form is a Phase 0 design. Sign-in, password policies and role redirects
-          will be implemented with Supabase in Phase 1. No credentials are stored or checked.
+      {error || authError ? (
+        <Alert tone="danger" className="mt-4">
+          {error || authError}
         </Alert>
       ) : (
         <Alert tone="info" className="mt-4">
@@ -77,28 +115,6 @@ export function LoginPage() {
           Member accounts are created by authorized committee staff.
         </Alert>
       )}
-
-      <div className="mt-8 rounded-xl border border-slate-200 bg-white p-4">
-        <h2 className="text-sm font-semibold text-brand-900">Phase 0 layout preview</h2>
-        <p className="mt-1 text-sm text-slate-600">
-          Open the placeholder workspaces to review navigation and responsive layouts.
-          These links do not sign anyone in.
-        </p>
-        <div className="mt-4 grid gap-2 sm:grid-cols-2">
-          <Link
-            to="/admin"
-            className="inline-flex min-h-11 items-center justify-center rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium text-brand-900 hover:bg-slate-50"
-          >
-            Preview staff workspace
-          </Link>
-          <Link
-            to="/member"
-            className="inline-flex min-h-11 items-center justify-center rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium text-brand-900 hover:bg-slate-50"
-          >
-            Preview member portal
-          </Link>
-        </div>
-      </div>
     </div>
   )
 }
