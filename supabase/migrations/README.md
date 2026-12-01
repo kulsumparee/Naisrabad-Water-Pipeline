@@ -61,3 +61,12 @@ Rollback: `20251201_phase4_schedules_announcements.rollback.sql`.
 4. Members with a portal login see household details and get notices for bills, receipts and connection status changes. CNIC stays off the member portal.
 
 Rollback: `20251201_phase5_member_portal.rollback.sql`.
+
+## Phase 6
+
+1. Apply Phase 5 first.
+2. Run `20251201_phase6_complaints_maintenance.sql`.
+3. Run `20251201_phase6_complaints_maintenance.verify.sql`.
+4. Members submit complaints. Committee staff update tickets and log maintenance. Reports use stored bills and payments only.
+
+Rollback: `20251201_phase6_complaints_maintenance.rollback.sql`.

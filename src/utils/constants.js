@@ -143,4 +143,47 @@ export const NOTIFICATION_KIND_LABELS = {
   bill: 'Bill',
   payment: 'Receipt',
   connection: 'Connection',
+  complaint: 'Complaint',
+}
+
+export const COMPLAINT_STATUSES = {
+  OPEN: 'open',
+  INVESTIGATING: 'investigating',
+  RESOLVED: 'resolved',
+  CLOSED: 'closed',
+}
+
+export const COMPLAINT_STATUS_LABELS = {
+  [COMPLAINT_STATUSES.OPEN]: 'Open',
+  [COMPLAINT_STATUSES.INVESTIGATING]: 'Investigating',
+  [COMPLAINT_STATUSES.RESOLVED]: 'Resolved',
+  [COMPLAINT_STATUSES.CLOSED]: 'Closed',
+}
+
+export const COMPLAINT_STATUS_TONES = {
+  [COMPLAINT_STATUSES.OPEN]: 'warning',
+  [COMPLAINT_STATUSES.INVESTIGATING]: 'accent',
+  [COMPLAINT_STATUSES.RESOLVED]: 'success',
+  [COMPLAINT_STATUSES.CLOSED]: 'neutral',
+}
+
+export const MAINTENANCE_STATUSES = {
+  PLANNED: 'planned',
+  IN_PROGRESS: 'in_progress',
+  COMPLETED: 'completed',
+  CANCELLED: 'cancelled',
+}
+
+export const MAINTENANCE_STATUS_LABELS = {
+  [MAINTENANCE_STATUSES.PLANNED]: 'Planned',
+  [MAINTENANCE_STATUSES.IN_PROGRESS]: 'In progress',
+  [MAINTENANCE_STATUSES.COMPLETED]: 'Completed',
+  [MAINTENANCE_STATUSES.CANCELLED]: 'Cancelled',
+}
+
+export const MAINTENANCE_STATUS_TONES = {
+  [MAINTENANCE_STATUSES.PLANNED]: 'warning',
+  [MAINTENANCE_STATUSES.IN_PROGRESS]: 'accent',
+  [MAINTENANCE_STATUSES.COMPLETED]: 'success',
+  [MAINTENANCE_STATUSES.CANCELLED]: 'neutral',
 }

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Bell, CalendarDays, Droplets, FileText, Megaphone, Receipt, UserRound, Wallet } from 'lucide-react'
+import { Bell, CalendarDays, Droplets, FileText, Megaphone, MessageSquareWarning, Receipt, UserRound, Wallet } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { PageHeader } from '../../components/common/PageHeader'
 import { StatCard } from '../../components/common/StatCard'
@@ -48,6 +48,12 @@ const shortcuts = [
     title: 'Announcements',
     description: 'Read committee notices and interruption alerts.',
     icon: Megaphone,
+  },
+  {
+    to: '/member/complaints',
+    title: 'Complaints',
+    description: 'Submit a service complaint and follow its status.',
+    icon: MessageSquareWarning,
   },
   {
     to: '/member/notifications',
@@ -115,7 +121,7 @@ export function MemberHomePage() {
         description={
           household?.member_code
             ? `Household ${household.member_code}${household.areas?.name ? ` · ${household.areas.name}` : ''}. Only your own records are shown.`
-            : 'You are signed in. Open household, bills, receipts and schedule for your account.'
+            : 'You are signed in. Open household, bills, receipts, schedule and complaints for your account.'
         }
       />
 

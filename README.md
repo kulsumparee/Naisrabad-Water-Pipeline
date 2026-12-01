@@ -2,7 +2,7 @@
 
 Administrative and member portal for the Nasirabad water pipeline service in Nasirabad, Hunza, Gilgit-Baltistan, Pakistan.
 
-The application is English-only and left-to-right. **Phase 5 is live:** the member portal now shows a household record, live outstanding and schedule summaries, and in-app notices when bills, receipts or connection decisions are recorded.
+The application is English-only and left-to-right. **Phase 6 is live:** members can submit service complaints, committee staff track complaints and maintenance, and reports plus the dashboard show collections, outstanding balances and today’s water times.
 
 Production UI: `https://naisrabad-water-pipeline.vercel.app`
 
@@ -22,6 +22,7 @@ Production UI: `https://naisrabad-water-pipeline.vercel.app`
 | Billing, payments, receipts | Live (amounts come from saved committee policy) |
 | Water schedules, announcements, notifications | Live |
 | Member household portal extras | Live |
+| Complaints, maintenance, reports | Live |
 
 Public registration is disabled. Staff accounts are created by Super Admin. Committee staff register members and connection applications. Cashiers never receive CNIC values.
 
@@ -97,6 +98,15 @@ Rollback: `supabase/migrations/20251201_phase4_schedules_announcements.rollback.
 
 Rollback: `supabase/migrations/20251201_phase5_member_portal.rollback.sql`.
 
+## Phase 6 on a new project
+
+1. Apply Phase 5 first.
+2. Run `supabase/migrations/20251201_phase6_complaints_maintenance.sql`.
+3. Run `supabase/migrations/20251201_phase6_complaints_maintenance.verify.sql`.
+4. Members submit complaints from the portal. Committee or Super Admin update status, assign staff and log maintenance. Reports summarise members, connections, collections and outstanding amounts already stored — they do not invent fees. CNIC is never included.
+
+Rollback: `supabase/migrations/20251201_phase6_complaints_maintenance.rollback.sql`.
+
 ## Security
 
 - Frontend uses only the anonymous key.
@@ -114,9 +124,9 @@ Rollback: `supabase/migrations/20251201_phase5_member_portal.rollback.sql`.
 | Role | Can sign in | Sees |
 | --- | --- | --- |
 | Super Admin | Yes | Staff workspace, staff accounts, audit logs, settings, schedules and announcements |
-| Committee | Yes | Staff workspace without staff/settings/audit; can publish schedules and announcements |
-| Cashier | Yes | Dashboard, payments and reports; no CNIC, no schedule/announcement write |
-| Member | Yes | Own household, connections, bills, receipts, area schedule, published announcements and own notifications |
+| Committee | Yes | Staff workspace without staff/settings/audit; schedules, announcements, complaints, maintenance and reports |
+| Cashier | Yes | Dashboard, payments and finance reports; no CNIC, no complaint/maintenance write |
+| Member | Yes | Own household, connections, bills, receipts, area schedule, announcements, complaints and notifications |
 | Anonymous | Sign-in only | No tables |
 
 ## Project structure
