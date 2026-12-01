@@ -2,7 +2,7 @@
 
 Administrative and member portal for the Nasirabad water pipeline service in Nasirabad, Hunza, Gilgit-Baltistan, Pakistan.
 
-The application is English-only and left-to-right. **Phase 1 is live:** authentication, profiles, roles, row-level security, and staff account Edge Functions.
+The application is English-only and left-to-right. **Phase 2 is live:** village areas, member records, water connection applications, and member-portal connection lists — on top of Phase 1 authentication.
 
 Production UI: `https://naisrabad-water-pipeline.vercel.app`
 
@@ -18,10 +18,10 @@ Production UI: `https://naisrabad-water-pipeline.vercel.app`
 | Audit logs | Live |
 | Row Level Security | Applied and verified |
 | Edge Functions | Deployed |
-| Areas, members, connections | Placeholder (Phase 2) |
+| Areas, members, connections | Live |
 | Billing amounts and due dates | Not hardcoded; wait for committee policy |
 
-Public registration is disabled. Staff accounts are created by Super Admin. Member records will be created by committee staff in Phase 2.
+Public registration is disabled. Staff accounts are created by Super Admin. Committee staff register members and connection applications. Cashiers never receive CNIC values.
 
 ## Local setup
 
@@ -56,6 +56,16 @@ SELECT private.bootstrap_first_super_admin('you@example.com', 'Your Name');
 7. Sign in and change the temporary password.
 
 Rollback: `supabase/migrations/20251201_phase1_auth_security.rollback.sql`.
+
+## Phase 2 on a new project
+
+1. Apply Phase 1 first.
+2. Run `supabase/migrations/20251201_phase2_areas_members_connections.sql`.
+3. Run `supabase/migrations/20251201_phase2_areas_members_connections.verify.sql`.
+4. Deploy `register-member` and `set-member-status` (`supabase functions deploy --use-api`).
+5. Committee staff create village areas, register members, then submit and review connection applications.
+
+Rollback: `supabase/migrations/20251201_phase2_areas_members_connections.rollback.sql`. This deletes areas, members and connections only.
 
 ## Security
 

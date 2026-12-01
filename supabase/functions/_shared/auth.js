@@ -80,6 +80,23 @@ export function canCreateRole(callerRole, targetRole) {
   return false
 }
 
+export function isOpsRole(role) {
+  return role === 'super_admin' || role === 'committee'
+}
+
+export function normalizePakistanMobile(value) {
+  const digits = String(value || '').replace(/\D/g, '')
+  if (digits.length === 12 && digits.startsWith('92')) return `0${digits.slice(2)}`
+  if (digits.length === 11 && digits.startsWith('03')) return digits
+  if (digits.length === 10 && digits.startsWith('3')) return `0${digits}`
+  return ''
+}
+
+export function normalizeCnic(value) {
+  const digits = String(value || '').replace(/\D/g, '')
+  return digits.length === 13 ? digits : ''
+}
+
 export function generateTemporaryPassword() {
   const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@$%'
   const bytes = new Uint8Array(16)

@@ -19,3 +19,11 @@ verify_jwt = true
 [functions.request-password-reset]
 entrypoint = "./functions/request-password-reset/index.js"
 verify_jwt = false
+
+[functions.register-member]
+entrypoint = "./functions/register-member/index.js"
+verify_jwt = true
+
+[functions.set-member-status]
+entrypoint = "./functions/set-member-status/index.js"
+verify_jwt = true

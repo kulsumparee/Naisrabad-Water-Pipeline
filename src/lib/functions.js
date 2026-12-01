@@ -37,3 +37,11 @@ export function setTemporaryPassword(payload) {
 export function requestPasswordReset(payload) {
   return invokeFunction('request-password-reset', payload)
 }
+
+export function registerMember(payload) {
+  return invokeFunction('register-member', payload)
+}
+
+export function setMemberStatus(payload) {
+  return invokeFunction('set-member-status', payload)
+}

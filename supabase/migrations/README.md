@@ -25,3 +25,12 @@ supabase functions deploy --use-api
 8. Authentication → URL configuration: add `http://127.0.0.1:3847/reset-password` and the Vercel production URL `/reset-password`.
 
 Rollback: `20251201_phase1_auth_security.rollback.sql`. This deletes profiles and audit logs.
+
+## Phase 2
+
+1. Apply Phase 1 first.
+2. Run `20251201_phase2_areas_members_connections.sql`.
+3. Run `20251201_phase2_areas_members_connections.verify.sql`.
+4. Deploy functions, including `register-member` and `set-member-status`.
+
+Rollback: `20251201_phase2_areas_members_connections.rollback.sql`.

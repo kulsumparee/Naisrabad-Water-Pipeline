@@ -22,3 +22,39 @@ export const CREATABLE_ROLES = [ROLES.SUPER_ADMIN, ROLES.COMMITTEE, ROLES.CASHIE
 export function homePathForRole(role) {
   return role === ROLES.MEMBER ? '/member' : '/admin'
 }
+
+export const CONNECTION_CATEGORIES = {
+  RESIDENTIAL: 'residential',
+  COMMERCIAL: 'commercial',
+}
+
+export const CONNECTION_CATEGORY_LABELS = {
+  [CONNECTION_CATEGORIES.RESIDENTIAL]: 'Residential',
+  [CONNECTION_CATEGORIES.COMMERCIAL]: 'Commercial',
+}
+
+export const CONNECTION_STATUSES = {
+  APPLIED: 'applied',
+  ACTIVE: 'active',
+  REJECTED: 'rejected',
+  DISCONNECTED: 'disconnected',
+  SUSPENDED: 'suspended',
+}
+
+export const CONNECTION_STATUS_LABELS = {
+  [CONNECTION_STATUSES.APPLIED]: 'Pending application',
+  [CONNECTION_STATUSES.ACTIVE]: 'Active',
+  [CONNECTION_STATUSES.REJECTED]: 'Rejected',
+  [CONNECTION_STATUSES.DISCONNECTED]: 'Disconnected',
+  [CONNECTION_STATUSES.SUSPENDED]: 'Suspended',
+}
+
+export const CONNECTION_STATUS_TONES = {
+  [CONNECTION_STATUSES.APPLIED]: 'warning',
+  [CONNECTION_STATUSES.ACTIVE]: 'success',
+  [CONNECTION_STATUSES.REJECTED]: 'danger',
+  [CONNECTION_STATUSES.DISCONNECTED]: 'danger',
+  [CONNECTION_STATUSES.SUSPENDED]: 'warning',
+}
+
+export const PAGE_SIZE = 20
