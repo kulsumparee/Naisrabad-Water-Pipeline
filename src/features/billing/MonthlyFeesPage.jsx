@@ -530,7 +530,7 @@ export function MonthlyFeesPage() {
               aria-label="Close member details"
               onClick={closeProfile}
             />
-            <aside className="fixed inset-y-0 right-0 z-40 flex w-full max-w-md flex-col overflow-hidden border-l border-slate-200 bg-white shadow-xl xl:sticky xl:top-20 xl:z-0 xl:max-h-[calc(100vh-6rem)] xl:max-w-none xl:rounded-2xl xl:border xl:shadow-sm">
+            <aside className="fixed inset-y-0 right-0 z-40 flex h-full min-h-0 w-full max-w-md flex-col overflow-hidden border-l border-slate-200 bg-white shadow-xl xl:sticky xl:top-20 xl:z-0 xl:h-[calc(100vh-6rem)] xl:max-h-[calc(100vh-6rem)] xl:max-w-none xl:rounded-2xl xl:border xl:shadow-sm">
               <MemberFeeProfile
                 member={profileData.member}
                 bills={profileData.bills}

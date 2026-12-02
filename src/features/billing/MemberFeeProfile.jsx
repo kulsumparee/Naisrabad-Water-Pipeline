@@ -8,14 +8,15 @@ import { formatPakistanMobile } from '../../utils/validation'
 import { FeeStatusPill } from './FeeStatusPill'
 import { buildPaymentHistory, isOpenBillStatus, latestCollection, memberInitials } from './monthlyFees'
 
-function monthRows(month) {
-  if (month.bills.length === 0) {
+function historyRows(month) {
+  if (!month.bills.length) {
     return [
       {
         key: `missing-${month.year}-${month.month}`,
+        monthLabel: month.label,
         amountLabel: '—',
         status: BILL_STATUSES.UNPAID,
-        paidOn: null,
+        paidOn: '—',
         paid: false,
       },
     ]
@@ -24,9 +25,10 @@ function monthRows(month) {
     const latest = latestCollection(bill)
     return {
       key: bill.id,
+      monthLabel: month.label,
       amountLabel: formatPkr(Number(bill.amount_due) + Number(bill.late_fee || 0)),
-      status: bill.status,
-      paidOn: latest ? formatDateNumeric(latest.collectedAt) : null,
+      status: bill.status || BILL_STATUSES.UNPAID,
+      paidOn: latest ? formatDateNumeric(latest.collectedAt) : '—',
       paid: bill.status === BILL_STATUSES.PAID,
     }
   })
@@ -34,7 +36,7 @@ function monthRows(month) {
 
 export function MemberFeeProfile({
   member,
-  bills,
+  bills = [],
   connections = [],
   throughYear,
   loading,
@@ -53,23 +55,28 @@ export function MemberFeeProfile({
     return <p className="p-5 text-sm text-slate-600">Member record was not found.</p>
   }
 
-  const paidTotal = bills.reduce((sum, bill) => sum + Number(bill.amount_paid || 0), 0)
-  const outstandingTotal = bills.reduce((sum, bill) => sum + remainingBalance(bill), 0)
-  const history = buildPaymentHistory(bills, { throughYear, connections })
-  const unpaidMonths = history.reduce((count, group) => {
-    const unpaidInYear = group.months.filter((month) => monthRows(month).some((row) => !row.paid)).length
-    return count + unpaidInYear
-  }, 0)
-  const openBills = bills.filter((bill) => isOpenBillStatus(bill.status))
+  const billList = Array.isArray(bills) ? bills : []
+  const paidTotal = billList.reduce((sum, bill) => sum + Number(bill.amount_paid || 0), 0)
+  const outstandingTotal = billList.reduce((sum, bill) => sum + remainingBalance(bill), 0)
+  const history = buildPaymentHistory(billList, { throughYear, connections })
+  const rows = history.flatMap((group) =>
+    group.months.flatMap((month) => historyRows(month).map((row) => ({ ...row, year: group.year }))),
+  )
+  const unpaidMonths = history.reduce(
+    (count, group) =>
+      count + group.months.filter((month) => historyRows(month).some((row) => !row.paid)).length,
+    0,
+  )
+  const openBills = billList.filter((bill) => isOpenBillStatus(bill.status))
   const primaryConnection =
     connections.find((row) => row.status === CONNECTION_STATUSES.ACTIVE) ||
     connections[0] ||
-    bills.find((bill) => bill.connections)?.connections
+    billList.find((bill) => bill.connections)?.connections
   const categoryLabel = CONNECTION_CATEGORY_LABELS[primaryConnection?.category] || '—'
 
   return (
-    <div className="flex h-full flex-col">
-      <div className="flex items-center justify-between border-b border-slate-100 bg-brand-50 px-5 py-3">
+    <div className="flex h-full min-h-0 flex-col">
+      <div className="flex shrink-0 items-center justify-between border-b border-slate-100 bg-brand-50 px-5 py-3">
         <div className="flex items-center gap-2 text-brand-800">
           <UserRound className="size-4" aria-hidden="true" />
           <h2 className="text-sm font-semibold">Member Details</h2>
@@ -81,7 +88,7 @@ export function MemberFeeProfile({
         ) : null}
       </div>
 
-      <div className="flex-1 space-y-5 overflow-y-auto p-5">
+      <div className="min-h-0 flex-1 overflow-y-auto p-5">
         <div className="flex items-start gap-3">
           <span className="inline-flex size-14 shrink-0 items-center justify-center rounded-full bg-brand-700 text-lg font-semibold text-white">
             {memberInitials(member.full_name)}
@@ -106,7 +113,7 @@ export function MemberFeeProfile({
           </div>
         </div>
 
-        <dl className="space-y-2 text-sm">
+        <dl className="mt-5 space-y-2 text-sm">
           <div className="flex items-center gap-2 text-slate-700">
             <Phone className="size-4 text-brand-600" aria-hidden="true" />
             <dt className="sr-only">Phone</dt>
@@ -124,7 +131,7 @@ export function MemberFeeProfile({
           <p className="text-xs text-slate-500">CNIC is never shown on this page.</p>
         </dl>
 
-        <div className="grid grid-cols-2 gap-3">
+        <div className="mt-5 grid grid-cols-2 gap-3">
           <div className="rounded-xl border border-slate-200 bg-white px-3 py-3">
             <p className="text-xs font-medium text-slate-500">Total Paid</p>
             <p className="mt-1 text-base font-semibold text-brand-950">{formatPkr(paidTotal)}</p>
@@ -134,52 +141,32 @@ export function MemberFeeProfile({
             <p className="mt-1 text-base font-semibold text-brand-950">{formatPkr(outstandingTotal)}</p>
           </div>
         </div>
-        <p className="text-sm text-slate-600">
+        <p className="mt-3 text-sm text-slate-600">
           Unpaid months: <span className="font-semibold text-brand-950">{unpaidMonths}</span>
         </p>
 
-        <div>
-          <h3 className="mb-2 text-sm font-semibold text-brand-900">Payment History</h3>
-          {history.length === 0 ? (
-            <p className="text-sm text-slate-500">No monthly bills have been generated for this household yet.</p>
-          ) : (
-            <div className="space-y-4">
-              {history.map((group) => (
-                <div key={group.year}>
-                  <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">{group.year}</p>
-                  <table className="w-full text-left text-sm">
-                    <thead className="text-xs uppercase tracking-wide text-slate-500">
-                      <tr>
-                        <th className="pb-2 font-medium">Month</th>
-                        <th className="pb-2 font-medium">Amount</th>
-                        <th className="pb-2 font-medium">Status</th>
-                        <th className="pb-2 font-medium">Payment Date</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100">
-                      {group.months.flatMap((month) =>
-                        monthRows(month).map((row) => (
-                          <tr key={row.key}>
-                            <td className="py-2 text-brand-950">{month.label}</td>
-                            <td className="py-2">{row.amountLabel}</td>
-                            <td className="py-2">
-                              <FeeStatusPill status={row.status} />
-                            </td>
-                            <td className="py-2 text-slate-600">{row.paidOn || '—'}</td>
-                          </tr>
-                        )),
-                      )}
-                    </tbody>
-                  </table>
+        <div className="mt-5">
+          <h3 className="text-sm font-semibold text-brand-900">Payment History</h3>
+          <p className="mt-1 text-xs text-slate-500">Every month in the year, paid or unpaid.</p>
+          <ul className="mt-3 divide-y divide-slate-100 rounded-xl border border-slate-200">
+            {rows.map((row) => (
+              <li key={row.key} className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 px-3 py-2.5 sm:grid-cols-[7.5rem_1fr_auto_6.5rem]">
+                <p className="text-sm font-medium text-brand-950">
+                  {row.monthLabel} {row.year}
+                </p>
+                <p className="text-sm text-slate-600 sm:text-right">{row.amountLabel}</p>
+                <div className="col-start-1 sm:col-start-3">
+                  <FeeStatusPill status={row.status} />
                 </div>
-              ))}
-            </div>
-          )}
+                <p className="text-xs text-slate-500 sm:text-right sm:text-sm">{row.paidOn}</p>
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
 
       {openBills.length > 0 && onRecord ? (
-        <div className="border-t border-slate-100 p-4">
+        <div className="shrink-0 border-t border-slate-100 p-4">
           <Button className="w-full" onClick={() => onRecord(openBills)}>
             Record payment
           </Button>

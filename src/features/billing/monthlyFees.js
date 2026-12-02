@@ -146,29 +146,71 @@ export async function loadMonthlyFeeBundle(year, month) {
   }
 }
 
+const BILL_PROFILE_SELECT = `
+  id,
+  member_id,
+  connection_id,
+  period_year,
+  period_month,
+  category,
+  amount_due,
+  late_fee,
+  amount_paid,
+  due_date,
+  status,
+  issued_at,
+  connections(id, connection_code, category, status, area_id, areas(name)),
+  payments(id, amount, collected_at, method, kind, receipts(receipt_number, issued_at))
+`
+
+const BILL_PROFILE_SELECT_SIMPLE = `
+  id,
+  member_id,
+  connection_id,
+  period_year,
+  period_month,
+  category,
+  amount_due,
+  late_fee,
+  amount_paid,
+  due_date,
+  status,
+  issued_at,
+  connections(id, connection_code, category, status, area_id, areas(name))
+`
+
 export async function loadMemberFeeProfile(memberId) {
-  const [memberRows, billRows, connectionRows] = await Promise.all([
-    supabase
-      .from('members')
-      .select('id, full_name, member_code, phone, address, is_active, areas(name)')
-      .eq('id', memberId)
-      .maybeSingle(),
-    supabase
+  const memberRows = await supabase
+    .from('members')
+    .select('id, full_name, member_code, phone, address, is_active, areas(name)')
+    .eq('id', memberId)
+    .maybeSingle()
+  if (memberRows.error) {
+    return { error: memberRows.error.message, member: null, bills: [], connections: [] }
+  }
+
+  let billRows = await supabase
+    .from('bills')
+    .select(BILL_PROFILE_SELECT)
+    .eq('member_id', memberId)
+    .order('period_year', { ascending: true })
+    .order('period_month', { ascending: true })
+  if (billRows.error) {
+    billRows = await supabase
       .from('bills')
-      .select(BILL_DETAIL_SELECT)
+      .select(BILL_PROFILE_SELECT_SIMPLE)
       .eq('member_id', memberId)
       .order('period_year', { ascending: true })
-      .order('period_month', { ascending: true }),
-    supabase
-      .from('connections')
-      .select('id, connection_code, category, status, created_at')
-      .eq('member_id', memberId),
-  ])
+      .order('period_month', { ascending: true })
+  }
 
-  const error = memberRows.error || billRows.error
-  if (error) return { error: error.message, member: null, bills: [], connections: [] }
+  const connectionRows = await supabase
+    .from('connections')
+    .select('id, connection_code, category, status, created_at')
+    .eq('member_id', memberId)
+
   return {
-    error: '',
+    error: billRows.error ? billRows.error.message : '',
     member: memberRows.data,
     bills: billRows.data || [],
     connections: connectionRows.error ? [] : connectionRows.data || [],
@@ -198,24 +240,26 @@ function yearFromTimestamp(value) {
 export function buildPaymentHistory(bills, { throughYear, connections = [] } = {}) {
   const years = new Set()
   const selectedYear = Number(throughYear)
-  if (Number.isFinite(selectedYear)) years.add(selectedYear)
-  ;(bills || []).forEach((bill) => years.add(Number(bill.period_year)))
+  if (Number.isFinite(selectedYear) && selectedYear >= 2000) years.add(selectedYear)
+  ;(bills || []).forEach((bill) => {
+    const year = Number(bill.period_year)
+    if (Number.isFinite(year) && year >= 2000) years.add(year)
+  })
   ;(connections || []).forEach((connection) => {
     const year = yearFromTimestamp(connection.created_at)
     if (year) years.add(year)
   })
-  if (years.size === 0 && Number.isFinite(selectedYear)) years.add(selectedYear)
+  if (years.size === 0) years.add(2026)
 
   const billsByPeriod = new Map()
   ;(bills || []).forEach((bill) => {
-    const key = `${bill.period_year}-${bill.period_month}`
+    const key = `${Number(bill.period_year)}-${Number(bill.period_month)}`
     const list = billsByPeriod.get(key) || []
     list.push(bill)
     billsByPeriod.set(key, list)
   })
 
   return [...years]
-    .filter((year) => Number.isFinite(year))
     .sort((left, right) => right - left)
     .map((year) => ({
       year,
