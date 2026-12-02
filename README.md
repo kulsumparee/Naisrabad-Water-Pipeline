@@ -19,7 +19,7 @@ Production UI: `https://naisrabad-water-pipeline.vercel.app`
 | Row Level Security | Applied and verified |
 | Edge Functions | Deployed |
 | Areas, members, connections | Live |
-| Billing, payments, receipts | Live (amounts come from saved committee policy) |
+| Billing, payments, receipts | Live (monthly fee is PKR 100) |
 | Fee tracking | Live (one paid/unpaid status per billing month) |
 | Water schedules, announcements, notifications | Live |
 | Member household portal extras | Live |
@@ -51,7 +51,7 @@ Sign in at `https://naisrabad-water-pipeline.vercel.app` with the Super Admin ac
 2. **Village areas** — add the Nasirabad neighbourhoods that water is distributed to.
 3. **Members** — Register member. Required: full name, Pakistani mobile `03XXXXXXXXX`, address. Optional: area, CNIC, portal email. Cashiers cannot register members and never see CNIC.
 4. **Connections** — submit a residential or commercial application, then approve or reject it. Approval assigns the village area and issues `NWP-C-0001`.
-5. **Billing** — Super Admin or Committee saves residential fee, commercial fee and due day. No bills can be generated until that policy is saved. Amounts are not shipped in the code.
+5. **Billing** — Monthly fee is PKR 100 for residential and commercial connections. Super Admin or Committee saves the due day (and optional late fee). No bills can be generated until the due day is saved.
 6. **Fee** — staff pick a billing month on the dashboard or Fee page to see paid and unpaid households. Click Paid Members or Unpaid Members to list those households. Click a member for that household’s month-by-month history. Recording a payment for January never marks February as paid.
 7. **Payments** — Cashier records collections against a selected bill or records an advance. Receipts use `R-YYYY-000001`.
 8. **Schedules and announcements** — set weekly water times per area, then publish notices. Members see only their area.

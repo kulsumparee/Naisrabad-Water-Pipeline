@@ -160,7 +160,7 @@ export function BillingPage() {
     <div>
       <PageHeader
         title="Billing"
-        description="Monthly bills use the committee’s saved fee structure. Amounts already issued are not changed when the policy is updated later."
+        description="Monthly bills use the fixed PKR 100 fee. Amounts already issued are not changed when the due day or late fee is updated later."
       />
 
       {error ? <Alert tone="danger" className="mb-4">{error}</Alert> : null}

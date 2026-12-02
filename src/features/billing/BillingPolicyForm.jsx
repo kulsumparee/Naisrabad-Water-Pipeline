@@ -6,6 +6,7 @@ import { Input } from '../../components/ui/Input'
 import { Label } from '../../components/ui/Label'
 import { Textarea } from '../../components/ui/Textarea'
 import { supabase } from '../../lib/supabase'
+import { MONTHLY_WATER_FEE } from '../../utils/constants'
 import { formatPkr } from '../../utils/money'
 
 export function BillingPolicyForm({ onSaved }) {
@@ -15,11 +16,8 @@ export function BillingPolicyForm({ onSaved }) {
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
   const [form, setForm] = useState({
-    residential_fee: '',
-    commercial_fee: '',
     due_day: '',
     late_fee_amount: '0',
-    late_fee_grace_days: '0',
     notes: '',
   })
 
@@ -36,11 +34,8 @@ export function BillingPolicyForm({ onSaved }) {
       else if (data) {
         setPolicy(data)
         setForm({
-          residential_fee: data.residential_fee ?? '',
-          commercial_fee: data.commercial_fee ?? '',
           due_day: data.due_day ?? '',
           late_fee_amount: data.late_fee_amount ?? '0',
-          late_fee_grace_days: data.late_fee_grace_days ?? '0',
           notes: data.notes ?? '',
         })
       }
@@ -52,42 +47,31 @@ export function BillingPolicyForm({ onSaved }) {
     }
   }, [])
 
-  const ready =
-    policy &&
-    policy.residential_fee != null &&
-    policy.commercial_fee != null &&
-    policy.due_day != null
+  const ready = Boolean(policy && policy.due_day != null)
 
   async function handleSubmit(event) {
     event.preventDefault()
     setError('')
     setMessage('')
-    const residential = Number(form.residential_fee)
-    const commercial = Number(form.commercial_fee)
     const dueDay = Number(form.due_day)
     const lateFee = Number(form.late_fee_amount)
-    const grace = Number(form.late_fee_grace_days)
-    if (!Number.isFinite(residential) || !Number.isFinite(commercial)) {
-      setError('Enter residential and commercial monthly fees in PKR.')
-      return
-    }
     if (!Number.isInteger(dueDay) || dueDay < 1 || dueDay > 28) {
       setError('Due day must be a day of the month from 1 to 28.')
       return
     }
-    if (!Number.isFinite(lateFee) || lateFee < 0 || !Number.isInteger(grace) || grace < 0) {
-      setError('Late fee and grace days cannot be negative.')
+    if (!Number.isFinite(lateFee) || lateFee < 0) {
+      setError('Late fee cannot be negative.')
       return
     }
 
     setSaving(true)
     try {
       const { data, error: saveError } = await supabase.rpc('save_billing_policy', {
-        residential_fee: residential,
-        commercial_fee: commercial,
+        residential_fee: MONTHLY_WATER_FEE,
+        commercial_fee: MONTHLY_WATER_FEE,
         due_day: dueDay,
         late_fee_amount: lateFee,
-        late_fee_grace_days: grace,
+        late_fee_grace_days: 0,
         notes: form.notes.trim() || null,
       })
       if (saveError) throw saveError
@@ -105,49 +89,34 @@ export function BillingPolicyForm({ onSaved }) {
     <Card className="mb-4">
       <CardHeader
         title="Fee structure"
-        description="Amounts, due day and late fees stay empty until the committee saves them. Nothing is hardcoded."
+        description="The monthly water fee is PKR 100 for residential and commercial connections. Set the due day and optional late fee. Bills become overdue on the due date."
       />
       {error ? <Alert tone="danger" className="mb-4">{error}</Alert> : null}
       {message ? <Alert tone="success" className="mb-4">{message}</Alert> : null}
       {!loading && !ready ? (
         <Alert tone="warning" className="mb-4">
-          Bills cannot be generated until residential fee, commercial fee and due day are saved.
+          Bills cannot be generated until the due day is saved.
         </Alert>
       ) : null}
       {ready ? (
         <p className="mb-4 text-sm text-slate-600">
-          Current policy: residential {formatPkr(policy.residential_fee)}, commercial{' '}
-          {formatPkr(policy.commercial_fee)}, due on day {policy.due_day}, late fee{' '}
-          {formatPkr(policy.late_fee_amount)} after {policy.late_fee_grace_days} day
-          {policy.late_fee_grace_days === 1 ? '' : 's'}.
+          Current policy: monthly fee {formatPkr(MONTHLY_WATER_FEE)} for residential and commercial,
+          due on day {policy.due_day}, late fee {formatPkr(policy.late_fee_amount)}. Overdue from the
+          due date.
         </p>
       ) : null}
       <form className="grid gap-4 md:grid-cols-2" onSubmit={handleSubmit}>
         <div>
-          <Label htmlFor="residentialFee">Residential monthly fee (PKR)</Label>
-          <Input
-            id="residentialFee"
-            type="number"
-            min="0"
-            step="0.01"
-            value={form.residential_fee}
-            onChange={(event) => setForm((current) => ({ ...current, residential_fee: event.target.value }))}
-            placeholder="Enter amount"
-            required
-          />
+          <p className="mb-1.5 text-sm font-medium text-brand-900">Residential monthly fee</p>
+          <p className="rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-base text-brand-950">
+            {formatPkr(MONTHLY_WATER_FEE)}
+          </p>
         </div>
         <div>
-          <Label htmlFor="commercialFee">Commercial monthly fee (PKR)</Label>
-          <Input
-            id="commercialFee"
-            type="number"
-            min="0"
-            step="0.01"
-            value={form.commercial_fee}
-            onChange={(event) => setForm((current) => ({ ...current, commercial_fee: event.target.value }))}
-            placeholder="Enter amount"
-            required
-          />
+          <p className="mb-1.5 text-sm font-medium text-brand-900">Commercial monthly fee</p>
+          <p className="rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-base text-brand-950">
+            {formatPkr(MONTHLY_WATER_FEE)}
+          </p>
         </div>
         <div>
           <Label htmlFor="dueDay">Due day of month</Label>
@@ -171,16 +140,6 @@ export function BillingPolicyForm({ onSaved }) {
             step="0.01"
             value={form.late_fee_amount}
             onChange={(event) => setForm((current) => ({ ...current, late_fee_amount: event.target.value }))}
-          />
-        </div>
-        <div>
-          <Label htmlFor="graceDays">Grace days before overdue</Label>
-          <Input
-            id="graceDays"
-            type="number"
-            min="0"
-            value={form.late_fee_grace_days}
-            onChange={(event) => setForm((current) => ({ ...current, late_fee_grace_days: event.target.value }))}
           />
         </div>
         <div className="md:col-span-2">

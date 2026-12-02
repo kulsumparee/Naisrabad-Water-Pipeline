@@ -1,6 +1,7 @@
 export const APP_NAME = 'Nasirabad Water Pipeline'
 export const APP_FULL_NAME = 'Nasirabad Water Pipeline Management System'
 export const APP_LOCATION = 'Nasirabad, Hunza, Gilgit-Baltistan'
+export const MONTHLY_WATER_FEE = 100
 
 export const ROLES = {
   SUPER_ADMIN: 'super_admin',
