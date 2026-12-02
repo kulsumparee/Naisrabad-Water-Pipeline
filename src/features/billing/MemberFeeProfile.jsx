@@ -96,12 +96,12 @@ export function MemberFeeProfile({ member, bills, loading, onRecord, onClose }) 
         </dl>
 
         <div className="grid grid-cols-2 gap-3">
-          <div className="rounded-xl border border-emerald-100 bg-emerald-50 px-3 py-3">
-            <p className="text-xs font-medium text-emerald-800">Total Paid</p>
+          <div className="rounded-xl border border-slate-200 bg-white px-3 py-3">
+            <p className="text-xs font-medium text-slate-500">Total Paid</p>
             <p className="mt-1 text-base font-semibold text-brand-950">{formatPkr(paidTotal)}</p>
           </div>
-          <div className="rounded-xl border border-rose-100 bg-rose-50 px-3 py-3">
-            <p className="text-xs font-medium text-rose-800">Outstanding</p>
+          <div className="rounded-xl border border-slate-200 bg-white px-3 py-3">
+            <p className="text-xs font-medium text-slate-500">Outstanding</p>
             <p className="mt-1 text-base font-semibold text-brand-950">{formatPkr(outstandingTotal)}</p>
           </div>
         </div>

@@ -7,54 +7,15 @@ import {
   Wallet,
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { cn } from '../../utils/cn'
+import { StatCard } from '../../components/common/StatCard'
 import { formatPkr, periodLabel } from '../../utils/money'
-
-const cardStyles = {
-  blue: 'bg-white',
-  green: 'border-emerald-100 bg-emerald-50/70',
-  red: 'border-rose-100 bg-rose-50/70',
-  orange: 'border-amber-100 bg-amber-50/70',
-  purple: 'border-violet-100 bg-violet-50/70',
-}
-
-const iconStyles = {
-  blue: 'bg-blue-50 text-blue-600',
-  green: 'bg-emerald-100 text-emerald-700',
-  red: 'bg-rose-100 text-rose-700',
-  orange: 'bg-amber-100 text-amber-700',
-  purple: 'bg-violet-100 text-violet-700',
-}
-
-function SummaryCard({ label, value, hint, icon: Icon, tone = 'blue', loading }) {
-  return (
-    <div className={cn('rounded-2xl border border-slate-200 p-4 shadow-sm', cardStyles[tone])}>
-      <div className="flex items-start gap-3">
-        <span
-          className={cn(
-            'inline-flex size-10 shrink-0 items-center justify-center rounded-full',
-            iconStyles[tone],
-          )}
-        >
-          <Icon className="size-5" aria-hidden="true" />
-        </span>
-        <div className="min-w-0">
-          <p className="text-xs font-medium text-slate-500">{label}</p>
-          <p className="mt-1 text-2xl font-semibold tracking-tight text-brand-950">
-            {loading ? '—' : value}
-          </p>
-          {hint ? <p className="mt-0.5 text-xs font-medium text-slate-500">{hint}</p> : null}
-        </div>
-      </div>
-    </div>
-  )
-}
 
 export function MonthlyFeeCards({ stats, year, month, loading, showLink = false, showHeading = true }) {
   const period = periodLabel(Number(year), Number(month))
   const billed = stats.billedMembers || 0
   const paidPercent = billed ? Math.round((stats.paidMembers / billed) * 1000) / 10 : null
   const unpaidPercent = billed ? Math.round((stats.unpaidMembers / billed) * 1000) / 10 : null
+  const value = (amount) => (loading ? '—' : amount)
 
   return (
     <div>
@@ -74,54 +35,42 @@ export function MonthlyFeeCards({ stats, year, month, loading, showLink = false,
           ) : null}
         </div>
       ) : null}
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
-        <SummaryCard
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
+        <StatCard
           label="Total Active Members"
-          value={String(stats.activeMembers)}
+          value={value(String(stats.activeMembers))}
           hint="Active water connections"
           icon={Users}
-          tone="blue"
-          loading={loading}
         />
-        <SummaryCard
+        <StatCard
           label={`Paid Members (${period})`}
-          value={String(stats.paidMembers)}
+          value={value(String(stats.paidMembers))}
           hint={paidPercent == null ? 'No bills this month' : `${paidPercent}% of billed households`}
           icon={CheckCircle2}
-          tone="green"
-          loading={loading}
         />
-        <SummaryCard
+        <StatCard
           label={`Unpaid Members (${period})`}
-          value={String(stats.unpaidMembers)}
+          value={value(String(stats.unpaidMembers))}
           hint={unpaidPercent == null ? 'No bills this month' : `${unpaidPercent}% of billed households`}
           icon={UserX}
-          tone="red"
-          loading={loading}
         />
-        <SummaryCard
+        <StatCard
           label="Total Fees Collected"
-          value={formatPkr(stats.collected)}
+          value={value(formatPkr(stats.collected))}
           hint={`Allocated to ${period}`}
           icon={Wallet}
-          tone="blue"
-          loading={loading}
         />
-        <SummaryCard
+        <StatCard
           label="Outstanding Fees"
-          value={formatPkr(stats.outstanding)}
+          value={value(formatPkr(stats.outstanding))}
           hint={`Remaining ${period} balances`}
           icon={AlertTriangle}
-          tone="orange"
-          loading={loading}
         />
-        <SummaryCard
+        <StatCard
           label="Multiple Unpaid Months"
-          value={String(stats.multipleUnpaid)}
+          value={value(String(stats.multipleUnpaid))}
           hint="Two or more months still owing"
           icon={CircleDollarSign}
-          tone="purple"
-          loading={loading}
         />
       </div>
     </div>
