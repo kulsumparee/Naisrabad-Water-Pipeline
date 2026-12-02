@@ -97,8 +97,8 @@ export function BillingPage() {
       if (generateError) throw generateError
       setMessage(
         data === 0
-          ? `No new bills for ${periodLabel(Number(year), Number(month))}. Active connections may already have a bill for that month.`
-          : `Issued ${data} bill${data === 1 ? '' : 's'} for ${periodLabel(Number(year), Number(month))}.`,
+          ? `No new bills for ${periodLabel(Number(year), Number(month))}. Existing active connections may already have a bill for that month. Do not add a new connection — open Fee and record payment.`
+          : `Issued ${data} unpaid bill${data === 1 ? '' : 's'} for ${periodLabel(Number(year), Number(month))} on existing active connections. Open Fee, click the member, and record payment to mark them Paid.`,
       )
       await load()
     } catch (generateErr) {
@@ -171,7 +171,7 @@ export function BillingPage() {
       <Card className="mb-4">
         <CardHeader
           title="Generate monthly bills"
-          description="Creates one bill per active connection for the selected month. Existing bills for that month are left unchanged."
+          description="Creates one unpaid bill per existing active connection for the selected month. This does not add a connection. Existing bills for that month are left unchanged."
         />
         <div className="flex flex-wrap items-end gap-3">
           <div>

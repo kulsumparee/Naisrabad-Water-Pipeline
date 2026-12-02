@@ -32,6 +32,7 @@ import {
   countOpenBillsByMember,
   exportMonthlyFeeCsv,
   feeAreaName,
+  generateBillsForPeriod,
   isOpenBillStatus,
   latestCollection,
   loadMemberFeeProfile,
@@ -85,6 +86,8 @@ export function MonthlyFeesPage() {
   const [form, setForm] = useState(emptyPayment)
   const [saving, setSaving] = useState(false)
   const [issued, setIssued] = useState([])
+  const [generating, setGenerating] = useState(false)
+  const [message, setMessage] = useState('')
 
   const load = useCallback(async () => {
     setError('')
@@ -111,6 +114,35 @@ export function MonthlyFeesPage() {
     setStatusFilter((current) => (current === nextStatus ? 'all' : nextStatus))
     setPage(1)
     tableRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+
+  async function handleGenerate() {
+    setError('')
+    setMessage('')
+    setGenerating(true)
+    try {
+      const result = await generateBillsForPeriod(year, month)
+      if (result.error) throw new Error(result.error)
+      await load()
+      const period = periodLabel(Number(year), Number(month))
+      if (result.count > 0) {
+        setMessage(
+          `Created ${result.count} unpaid ${period} bill${result.count === 1 ? '' : 's'} on existing active connections. No new connection was added. Click a member and record payment to mark them Paid.`,
+        )
+      } else if (result.activeConnections === 0) {
+        setError(
+          'No active connections yet. Open Connections and approve or activate the household’s existing tap. Do not add a second connection if they already have one.',
+        )
+      } else {
+        setMessage(
+          `${period} bills already exist for every active connection. Search the member, click the row, and record payment. Do not add a new connection.`,
+        )
+      }
+    } catch (generateErr) {
+      setError(generateErr.message)
+    } finally {
+      setGenerating(false)
+    }
   }
 
   const openCounts = useMemo(() => countOpenBillsByMember(openBills), [openBills])
@@ -303,24 +335,33 @@ export function MonthlyFeesPage() {
           <div>
             <h1 className="text-2xl font-semibold tracking-tight text-brand-950">Fee</h1>
             <p className="mt-1 text-sm text-slate-600">
-              Track payment status for all members. Click Paid or Unpaid to list those households.
-              Click a row for full details. CNIC is not shown.
+              Existing active members keep their current connection. Generate the month, then record
+              payment. Click Paid or Unpaid to list those households. CNIC is not shown.
             </p>
           </div>
         </div>
-        <PeriodPicker
-          idPrefix="fee"
-          year={year}
-          month={month}
-          onChange={(next) => {
-            setYear(next.year)
-            setMonth(next.month)
-            setPage(1)
-          }}
-        />
+        <div className="flex w-full flex-col gap-3 sm:w-auto sm:items-end">
+          <PeriodPicker
+            idPrefix="fee"
+            year={year}
+            month={month}
+            onChange={(next) => {
+              setYear(next.year)
+              setMonth(next.month)
+              setPage(1)
+              setMessage('')
+            }}
+          />
+          {isOps ? (
+            <Button onClick={handleGenerate} disabled={generating}>
+              {generating ? 'Generating…' : `Generate ${periodLabel(Number(year), Number(month))} bills`}
+            </Button>
+          ) : null}
+        </div>
       </div>
 
       {error ? <Alert tone="danger" className="mb-4">{error}</Alert> : null}
+      {message ? <Alert tone="success" className="mb-4">{message}</Alert> : null}
       {issued.length > 0 ? (
         <Alert tone="success" title="Receipt issued" className="mb-4">
           {issued.map((item) => (
@@ -431,17 +472,19 @@ export function MonthlyFeesPage() {
             <Spinner label="Loading fee records" />
           ) : bills.length === 0 ? (
             <Alert tone="info">
-              No bills for {periodLabel(Number(year), Number(month))}.{' '}
+              No {periodLabel(Number(year), Number(month))} bills yet. This does not add a new
+              connection. Bills are created on each household’s existing active tap.
               {isOps ? (
                 <>
-                  Save the fee policy if needed, then{' '}
+                  {' '}
+                  Save the fee policy on{' '}
                   <Link to="/admin/billing" className="font-medium text-brand-800 underline">
-                    generate this month on Billing
-                  </Link>
-                  . Amounts are not invented here.
+                    Billing
+                  </Link>{' '}
+                  if needed, then generate this month and record the payment.
                 </>
               ) : (
-                'Ask committee staff to generate this month after the fee policy is saved.'
+                ' Ask committee staff to generate this month, then record the payment.'
               )}
             </Alert>
           ) : (

@@ -100,6 +100,20 @@ export function summarizeMonthlyFees(monthBills, openBills, activeMemberIds) {
   }
 }
 
+export async function generateBillsForPeriod(year, month) {
+  const { data, error } = await supabase.rpc('generate_monthly_bills', {
+    target_year: Number(year),
+    target_month: Number(month),
+  })
+  if (error) return { count: 0, activeConnections: 0, error: error.message }
+  const { count, error: countError } = await supabase
+    .from('connections')
+    .select('id', { count: 'exact', head: true })
+    .eq('status', 'active')
+  if (countError) return { count: data || 0, activeConnections: 0, error: countError.message }
+  return { count: data || 0, activeConnections: count || 0, error: '' }
+}
+
 export async function loadMonthlyFeeBundle(year, month) {
   await supabase.rpc('refresh_overdue_bills')
   const [monthRows, openRows, activeRows, areaRows] = await Promise.all([
