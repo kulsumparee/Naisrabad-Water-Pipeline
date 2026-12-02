@@ -12,6 +12,16 @@ export function formatDateTime(value) {
   return new Date(value).toLocaleString('en-GB')
 }
 
+export function formatDate(value) {
+  if (!value) return '—'
+  return new Date(value).toLocaleDateString('en-GB')
+}
+
+export function todayIsoDate() {
+  const now = new Date()
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
+}
+
 export function toDatetimeLocal(value) {
   if (!value) return ''
   const date = new Date(value)

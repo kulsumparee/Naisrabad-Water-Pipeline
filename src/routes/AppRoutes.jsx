@@ -26,6 +26,9 @@ const AreasPage = lazy(() =>
 const BillingPage = lazy(() =>
   import('../features/billing/BillingPage').then((m) => ({ default: m.BillingPage })),
 )
+const MonthlyFeesPage = lazy(() =>
+  import('../features/billing/MonthlyFeesPage').then((m) => ({ default: m.MonthlyFeesPage })),
+)
 const MemberBillsPage = lazy(() =>
   import('../features/billing/MemberBillsPage').then((m) => ({ default: m.MemberBillsPage })),
 )
@@ -151,6 +154,7 @@ export function AppRoutes() {
           <Route path="areas" element={<ProtectedRoute roles={ADMIN_OPS}><AreasPage /></ProtectedRoute>} />
           <Route path="connections" element={<ProtectedRoute roles={ADMIN_OPS}><ConnectionsPage /></ProtectedRoute>} />
           <Route path="billing" element={<ProtectedRoute roles={ADMIN_OPS}><BillingPage /></ProtectedRoute>} />
+          <Route path="monthly-fees" element={<ProtectedRoute roles={FINANCE}><MonthlyFeesPage /></ProtectedRoute>} />
           <Route path="payments" element={<ProtectedRoute roles={FINANCE}><PaymentsPage /></ProtectedRoute>} />
           <Route path="schedules" element={<ProtectedRoute roles={ADMIN_OPS}><SchedulesPage /></ProtectedRoute>} />
           <Route path="complaints" element={<ProtectedRoute roles={ADMIN_OPS}><ComplaintsPage /></ProtectedRoute>} />

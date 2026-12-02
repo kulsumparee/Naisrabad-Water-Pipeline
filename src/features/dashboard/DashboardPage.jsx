@@ -14,25 +14,47 @@ import { StatCard } from '../../components/common/StatCard'
 import { Alert } from '../../components/ui/Alert'
 import { Badge } from '../../components/ui/Badge'
 import { Card, CardHeader } from '../../components/ui/Card'
+import { Label } from '../../components/ui/Label'
+import { Select } from '../../components/ui/Select'
 import { Spinner } from '../../components/ui/Spinner'
 import { Table } from '../../components/ui/Table'
 import { useAuth } from '../../context/useAuth'
 import { supabase } from '../../lib/supabase'
 import {
+  BILL_STATUS_TONES,
   CONNECTION_STATUS_LABELS,
   CONNECTION_STATUS_TONES,
+  FEE_STATUS_LABELS,
   ROLES,
   WEEKDAY_LABELS,
 } from '../../utils/constants'
 import { formatTime } from '../../utils/datetime'
 import { formatPkr, remainingBalance } from '../../utils/money'
+import { MonthlyFeeCards } from '../billing/MonthlyFeeCards'
+import {
+  feeAreaName,
+  isOpenBillStatus,
+  loadMonthlyFeeBundle,
+  MONTH_OPTIONS,
+  summarizeMonthlyFees,
+  YEAR_OPTIONS,
+} from '../billing/monthlyFees'
 
 const JS_WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']
+
+function currentPeriod() {
+  const now = new Date()
+  return { year: String(now.getFullYear()), month: String(now.getMonth() + 1) }
+}
 
 export function DashboardPage() {
   const { profile } = useAuth()
   const isOps = profile?.role === ROLES.SUPER_ADMIN || profile?.role === ROLES.COMMITTEE
+  const initial = currentPeriod()
+  const [feeYear, setFeeYear] = useState(initial.year)
+  const [feeMonth, setFeeMonth] = useState(initial.month)
   const [loading, setLoading] = useState(true)
+  const [feeLoading, setFeeLoading] = useState(true)
   const [error, setError] = useState('')
   const [stats, setStats] = useState({
     members: 0,
@@ -45,6 +67,10 @@ export function DashboardPage() {
   })
   const [recent, setRecent] = useState([])
   const [slots, setSlots] = useState([])
+  const [feeBills, setFeeBills] = useState([])
+  const [feeOpenBills, setFeeOpenBills] = useState([])
+  const [feeActiveMembers, setFeeActiveMembers] = useState(new Set())
+  const [todayWeekday] = useState(() => JS_WEEKDAYS[new Date().getDay()])
 
   useEffect(() => {
     let mounted = true
@@ -125,10 +151,38 @@ export function DashboardPage() {
     }
   }, [isOps])
 
-  const todaysSlots = useMemo(() => {
-    const todayName = JS_WEEKDAYS[new Date().getDay()]
-    return slots.filter((row) => row.weekday === todayName)
-  }, [slots])
+  useEffect(() => {
+    let mounted = true
+    async function loadFees() {
+      setFeeLoading(true)
+      const result = await loadMonthlyFeeBundle(Number(feeYear), Number(feeMonth))
+      if (!mounted) return
+      if (result.error) setError(result.error)
+      setFeeBills(result.bills)
+      setFeeOpenBills(result.openBills)
+      setFeeActiveMembers(result.activeMemberIds)
+      setFeeLoading(false)
+    }
+    loadFees()
+    return () => {
+      mounted = false
+    }
+  }, [feeYear, feeMonth])
+
+  const todaysSlots = useMemo(
+    () => slots.filter((row) => row.weekday === todayWeekday),
+    [slots, todayWeekday],
+  )
+
+  const feeStats = useMemo(
+    () => summarizeMonthlyFees(feeBills, feeOpenBills, feeActiveMembers),
+    [feeBills, feeOpenBills, feeActiveMembers],
+  )
+
+  const unpaidPreview = useMemo(
+    () => feeBills.filter((row) => isOpenBillStatus(row.status)).slice(0, 8),
+    [feeBills],
+  )
 
   return (
     <div>
@@ -201,6 +255,79 @@ export function DashboardPage() {
           icon={Activity}
         />
       </div>
+
+      <Card className="mt-6">
+        <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:max-w-md">
+          <div>
+            <Label htmlFor="dashboardFeeYear">Billing year</Label>
+            <Select id="dashboardFeeYear" value={feeYear} onChange={(event) => setFeeYear(event.target.value)}>
+              {YEAR_OPTIONS.map((option) => (
+                <option key={option} value={String(option)}>
+                  {option}
+                </option>
+              ))}
+            </Select>
+          </div>
+          <div>
+            <Label htmlFor="dashboardFeeMonth">Billing month</Label>
+            <Select id="dashboardFeeMonth" value={feeMonth} onChange={(event) => setFeeMonth(event.target.value)}>
+              {MONTH_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </Select>
+          </div>
+        </div>
+        <MonthlyFeeCards
+          stats={feeStats}
+          year={feeYear}
+          month={feeMonth}
+          loading={feeLoading}
+          showLink
+        />
+        <div className="mt-6">
+          <CardHeader
+            title="Unpaid this month"
+            description="Open January stays unpaid even if a later month is collected. Open the full list for search and payment recording."
+          />
+          <Table
+            columns={[
+              {
+                key: 'member',
+                label: 'Member',
+                render: (row) =>
+                  row.members ? `${row.members.full_name} (${row.members.member_code})` : '—',
+              },
+              {
+                key: 'area',
+                label: 'Area',
+                render: (row) => feeAreaName(row),
+              },
+              {
+                key: 'status',
+                label: 'Status',
+                render: (row) => (
+                  <Badge tone={BILL_STATUS_TONES[row.status] || 'neutral'}>
+                    {row.status === 'overdue' ? 'Unpaid (overdue)' : FEE_STATUS_LABELS[row.status]}
+                  </Badge>
+                ),
+              },
+              {
+                key: 'remaining',
+                label: 'Remaining',
+                render: (row) => formatPkr(remainingBalance(row)),
+              },
+            ]}
+            rows={unpaidPreview}
+            empty={
+              feeLoading
+                ? 'Loading monthly fees…'
+                : 'No unpaid bills for this month. Generate bills on Billing after the fee policy is saved.'
+            }
+          />
+        </div>
+      </Card>
 
       <div className="mt-6 grid gap-4 lg:grid-cols-2">
         <Card>

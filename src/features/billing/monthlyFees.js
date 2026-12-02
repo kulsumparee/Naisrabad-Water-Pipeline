@@ -1,0 +1,170 @@
+import { supabase } from '../../lib/supabase'
+import { BILL_STATUSES } from '../../utils/constants'
+import { remainingBalance } from '../../utils/money'
+
+export const BILL_DETAIL_SELECT = `
+  id,
+  member_id,
+  connection_id,
+  period_year,
+  period_month,
+  category,
+  amount_due,
+  late_fee,
+  amount_paid,
+  due_date,
+  status,
+  issued_at,
+  members(id, full_name, member_code, phone, address, area_id, is_active, areas(name)),
+  connections(id, connection_code, category, status, area_id, areas(name)),
+  payments(id, amount, collected_at, method, kind, receipts(receipt_number, issued_at))
+`
+
+export function isOpenBillStatus(status) {
+  return status === BILL_STATUSES.UNPAID || status === BILL_STATUSES.PARTIAL || status === BILL_STATUSES.OVERDUE
+}
+
+export function feeAreaName(bill) {
+  return bill.connections?.areas?.name || bill.members?.areas?.name || '—'
+}
+
+export function collectionReceipts(bill) {
+  return (bill.payments || [])
+    .filter((payment) => payment.kind !== 'advance')
+    .flatMap((payment) => {
+      const receipts = Array.isArray(payment.receipts)
+        ? payment.receipts
+        : payment.receipts
+          ? [payment.receipts]
+          : []
+      return receipts.map((receipt) => ({
+        receiptNumber: receipt.receipt_number,
+        collectedAt: payment.collected_at,
+        amount: payment.amount,
+        method: payment.method,
+      }))
+    })
+    .sort((left, right) => new Date(right.collectedAt) - new Date(left.collectedAt))
+}
+
+export function latestCollection(bill) {
+  return collectionReceipts(bill)[0] || null
+}
+
+export function unpaidMonthCount(openBills, memberId) {
+  return openBills.filter((bill) => bill.member_id === memberId).length
+}
+
+export function countOpenBillsByMember(openBills) {
+  const counts = new Map()
+  openBills.forEach((bill) => {
+    counts.set(bill.member_id, (counts.get(bill.member_id) || 0) + 1)
+  })
+  return counts
+}
+
+export function summarizeMonthlyFees(monthBills, openBills, activeMemberIds) {
+  const members = new Map()
+  monthBills.forEach((bill) => {
+    const rows = members.get(bill.member_id) || []
+    rows.push(bill)
+    members.set(bill.member_id, rows)
+  })
+
+  let paidMembers = 0
+  let unpaidMembers = 0
+  let collected = 0
+  let outstanding = 0
+
+  members.forEach((rows) => {
+    collected += rows.reduce((sum, bill) => sum + Number(bill.amount_paid || 0), 0)
+    outstanding += rows.reduce((sum, bill) => sum + remainingBalance(bill), 0)
+    if (rows.every((bill) => bill.status === BILL_STATUSES.PAID)) paidMembers += 1
+    else unpaidMembers += 1
+  })
+
+  const openCounts = countOpenBillsByMember(openBills)
+  let multipleUnpaid = 0
+  members.forEach((_rows, memberId) => {
+    if ((openCounts.get(memberId) || 0) >= 2) multipleUnpaid += 1
+  })
+
+  return {
+    activeMembers: activeMemberIds.size,
+    billedMembers: members.size,
+    paidMembers,
+    unpaidMembers,
+    collected,
+    outstanding,
+    multipleUnpaid,
+  }
+}
+
+export async function loadMonthlyFeeBundle(year, month) {
+  await supabase.rpc('refresh_overdue_bills')
+  const [monthRows, openRows, activeRows, areaRows] = await Promise.all([
+    supabase
+      .from('bills')
+      .select(BILL_DETAIL_SELECT)
+      .eq('period_year', year)
+      .eq('period_month', month)
+      .order('issued_at', { ascending: false }),
+    supabase
+      .from('bills')
+      .select('id, member_id, status')
+      .in('status', [BILL_STATUSES.UNPAID, BILL_STATUSES.PARTIAL, BILL_STATUSES.OVERDUE]),
+    supabase.from('connections').select('member_id').eq('status', 'active'),
+    supabase.from('areas').select('id, name').eq('is_active', true).order('name'),
+  ])
+
+  const firstError = monthRows.error || openRows.error || activeRows.error || areaRows.error
+  if (firstError) {
+    return { error: firstError.message, bills: [], openBills: [], activeMemberIds: new Set(), areas: [] }
+  }
+
+  const activeMemberIds = new Set((activeRows.data || []).map((row) => row.member_id))
+  return {
+    error: '',
+    bills: monthRows.data || [],
+    openBills: openRows.data || [],
+    activeMemberIds,
+    areas: areaRows.data || [],
+  }
+}
+
+export async function loadMemberFeeProfile(memberId) {
+  const [memberRows, billRows] = await Promise.all([
+    supabase
+      .from('members')
+      .select('id, full_name, member_code, phone, address, is_active, areas(name)')
+      .eq('id', memberId)
+      .maybeSingle(),
+    supabase
+      .from('bills')
+      .select(BILL_DETAIL_SELECT)
+      .eq('member_id', memberId)
+      .order('period_year', { ascending: true })
+      .order('period_month', { ascending: true }),
+  ])
+
+  const error = memberRows.error || billRows.error
+  if (error) return { error: error.message, member: null, bills: [] }
+  return { error: '', member: memberRows.data, bills: billRows.data || [] }
+}
+
+export const MONTH_OPTIONS = [
+  { value: '1', label: 'January' },
+  { value: '2', label: 'February' },
+  { value: '3', label: 'March' },
+  { value: '4', label: 'April' },
+  { value: '5', label: 'May' },
+  { value: '6', label: 'June' },
+  { value: '7', label: 'July' },
+  { value: '8', label: 'August' },
+  { value: '9', label: 'September' },
+  { value: '10', label: 'October' },
+  { value: '11', label: 'November' },
+  { value: '12', label: 'December' },
+]
+
+export const YEAR_OPTIONS = [2024, 2025, 2026, 2027, 2028]

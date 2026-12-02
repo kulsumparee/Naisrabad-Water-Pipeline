@@ -1,6 +1,7 @@
 import {
   BarChart3,
   Bell,
+  CalendarCheck,
   CalendarDays,
   ClipboardList,
   Droplets,
@@ -92,6 +93,12 @@ export const adminNavGroups = [
         label: 'Billing',
         icon: FileText,
         roles: [ROLES.SUPER_ADMIN, ROLES.COMMITTEE],
+      },
+      {
+        to: '/admin/monthly-fees',
+        label: 'Monthly fees',
+        icon: CalendarCheck,
+        roles: [ROLES.SUPER_ADMIN, ROLES.COMMITTEE, ROLES.CASHIER],
       },
       {
         to: '/admin/payments',

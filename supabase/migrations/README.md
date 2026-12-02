@@ -79,3 +79,11 @@ Rollback: `20251201_phase6_complaints_maintenance.rollback.sql`.
 4. Redeploy Edge Functions so CORS and reset redirects stay limited to this site.
 
 Rollback: `20251201_phase7_hardening.rollback.sql`.
+
+## Monthly fee tracking
+
+1. Apply Phase 7 first.
+2. Run `20251202_monthly_fee_tracking.sql`. This only extends `record_bill_payment` with an optional payment date. It does not add fee tables or seed amounts.
+3. Run `20251202_monthly_fee_tracking.verify.sql`.
+
+Rollback: `20251202_monthly_fee_tracking.rollback.sql`.

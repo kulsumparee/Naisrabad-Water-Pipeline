@@ -68,9 +68,16 @@ export const BILL_STATUSES = {
 
 export const BILL_STATUS_LABELS = {
   [BILL_STATUSES.UNPAID]: 'Unpaid',
-  [BILL_STATUSES.PARTIAL]: 'Partial',
+  [BILL_STATUSES.PARTIAL]: 'Partially Paid',
   [BILL_STATUSES.PAID]: 'Paid',
   [BILL_STATUSES.OVERDUE]: 'Overdue',
+}
+
+export const FEE_STATUS_LABELS = {
+  [BILL_STATUSES.UNPAID]: 'Unpaid',
+  [BILL_STATUSES.PARTIAL]: 'Partially Paid',
+  [BILL_STATUSES.PAID]: 'Paid',
+  [BILL_STATUSES.OVERDUE]: 'Unpaid',
 }
 
 export const BILL_STATUS_TONES = {
