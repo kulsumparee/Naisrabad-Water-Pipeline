@@ -1,11 +1,9 @@
+import { CalendarDays, Download, Search } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { PageHeader } from '../../components/common/PageHeader'
 import { Pagination } from '../../components/common/Pagination'
 import { Alert } from '../../components/ui/Alert'
-import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
-import { Card } from '../../components/ui/Card'
 import { Input } from '../../components/ui/Input'
 import { Label } from '../../components/ui/Label'
 import { Modal } from '../../components/ui/Modal'
@@ -16,22 +14,22 @@ import { Textarea } from '../../components/ui/Textarea'
 import { useAuth } from '../../context/useAuth'
 import { supabase } from '../../lib/supabase'
 import {
-  BILL_STATUS_TONES,
   CONNECTION_CATEGORIES,
   CONNECTION_CATEGORY_LABELS,
-  FEE_STATUS_LABELS,
   PAGE_SIZE,
   PAYMENT_METHOD_LABELS,
   PAYMENT_METHODS,
   ROLES,
 } from '../../utils/constants'
-import { formatDate, todayIsoDate } from '../../utils/datetime'
-import { formatPkr, periodLabel, remainingBalance } from '../../utils/money'
+import { formatDateNumeric, todayIsoDate } from '../../utils/datetime'
+import { formatPkr, periodLabel, remainingBalance, shortPeriodLabel } from '../../utils/money'
 import { formatPakistanMobile } from '../../utils/validation'
+import { FeeStatusPill } from './FeeStatusPill'
 import { MemberFeeProfile } from './MemberFeeProfile'
 import { MonthlyFeeCards } from './MonthlyFeeCards'
 import {
   countOpenBillsByMember,
+  exportMonthlyFeeCsv,
   feeAreaName,
   isOpenBillStatus,
   latestCollection,
@@ -135,7 +133,12 @@ export function MonthlyFeesPage() {
 
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
   const currentPage = Math.min(page, pageCount)
-  const paged = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE)
+  const rangeStart = filtered.length === 0 ? 0 : (currentPage - 1) * PAGE_SIZE + 1
+  const rangeEnd = Math.min(currentPage * PAGE_SIZE, filtered.length)
+  const paged = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE).map((row, index) => ({
+    ...row,
+    rowNumber: rangeStart + index,
+  }))
 
   async function openProfile(memberId) {
     setProfileMemberId(memberId)
@@ -144,6 +147,11 @@ export function MonthlyFeesPage() {
     if (result.error) setError(result.error)
     setProfileData({ member: result.member, bills: result.bills })
     setProfileLoading(false)
+  }
+
+  function closeProfile() {
+    setProfileMemberId(null)
+    setProfileData({ member: null, bills: [] })
   }
 
   function openPay(rows) {
@@ -205,19 +213,20 @@ export function MonthlyFeesPage() {
   }
 
   const columns = [
+    { key: 'rowNumber', label: '#' },
     {
       key: 'member_code',
-      label: 'Member code',
+      label: 'Member Code',
       render: (row) => row.members?.member_code || '—',
     },
     {
       key: 'name',
-      label: 'Member name',
+      label: 'Name',
       render: (row) => row.members?.full_name || '—',
     },
     {
       key: 'phone',
-      label: 'Phone number',
+      label: 'Phone',
       render: (row) => (row.members?.phone ? formatPakistanMobile(row.members.phone) : '—'),
     },
     {
@@ -227,37 +236,25 @@ export function MonthlyFeesPage() {
     },
     {
       key: 'category',
-      label: 'Connection type',
+      label: 'Type',
       render: (row) => CONNECTION_CATEGORY_LABELS[row.category] || '—',
     },
     {
       key: 'period',
-      label: 'Billing month',
-      render: (row) => periodLabel(row.period_year, row.period_month),
+      label: 'Billing Month',
+      render: (row) => shortPeriodLabel(row.period_year, row.period_month),
     },
     {
       key: 'fee',
-      label: 'Monthly fee',
+      label: 'Amount',
       render: (row) => formatPkr(Number(row.amount_due) + Number(row.late_fee || 0)),
     },
     {
-      key: 'paid',
-      label: 'Amount paid',
-      render: (row) => formatPkr(row.amount_paid),
-    },
-    {
-      key: 'remaining',
-      label: 'Remaining balance',
-      render: (row) => formatPkr(remainingBalance(row)),
-    },
-    {
       key: 'status',
-      label: 'Payment status',
+      label: 'Status',
       render: (row) => (
         <span className="inline-flex flex-col gap-1">
-          <Badge tone={BILL_STATUS_TONES[row.status] || 'neutral'}>
-            {row.status === 'overdue' ? 'Unpaid (overdue)' : FEE_STATUS_LABELS[row.status]}
-          </Badge>
+          <FeeStatusPill status={row.status} />
           {(openCounts.get(row.member_id) || 0) >= 2 ? (
             <span className="text-xs text-rose-700">{openCounts.get(row.member_id)} unpaid months</span>
           ) : null}
@@ -266,54 +263,81 @@ export function MonthlyFeesPage() {
     },
     {
       key: 'date',
-      label: 'Payment date',
+      label: 'Payment Date',
       render: (row) => {
         const latest = latestCollection(row)
-        return latest ? formatDate(latest.collectedAt) : '—'
+        return latest ? formatDateNumeric(latest.collectedAt) : '—'
       },
     },
     {
       key: 'receipt',
-      label: 'Receipt number',
+      label: 'Receipt #',
       render: (row) => latestCollection(row)?.receiptNumber || '—',
-    },
-    {
-      key: 'actions',
-      label: 'Actions',
-      render: (row) => (
-        <span className="flex flex-wrap gap-2">
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={(event) => {
-              event.stopPropagation()
-              openProfile(row.member_id)
-            }}
-          >
-            History
-          </Button>
-          {isOpenBillStatus(row.status) ? (
-            <Button
-              size="sm"
-              onClick={(event) => {
-                event.stopPropagation()
-                openPay([row])
-              }}
-            >
-              Record payment
-            </Button>
-          ) : null}
-        </span>
-      ),
     },
   ]
 
+  const panelOpen = Boolean(profileMemberId)
+
   return (
     <div>
-      <PageHeader
-        title="Monthly fees"
-        description="Track each household’s water fee month by month. Paying January never marks February as paid. CNIC is not shown."
-      />
+      <div className="mb-5 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+        <div className="flex items-start gap-3">
+          <span className="inline-flex size-11 items-center justify-center rounded-xl bg-brand-700 text-white">
+            <CalendarDays className="size-5" aria-hidden="true" />
+          </span>
+          <div>
+            <h1 className="text-2xl font-semibold tracking-tight text-brand-950">
+              Monthly Water Fee Management
+            </h1>
+            <p className="mt-1 text-sm text-slate-600">
+              Track payment status for all members. Click a household to open full details. CNIC is not shown.
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-end gap-2 rounded-full border border-slate-200 bg-white px-3 py-2 shadow-sm">
+          <CalendarDays className="mb-2 size-4 text-brand-700" aria-hidden="true" />
+          <div>
+            <Label htmlFor="feeMonth" className="sr-only">
+              Month
+            </Label>
+            <Select
+              id="feeMonth"
+              className="min-h-9 w-auto border-0 bg-transparent px-1 shadow-none focus:ring-0"
+              value={month}
+              onChange={(event) => {
+                setMonth(event.target.value)
+                setPage(1)
+              }}
+            >
+              {MONTH_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </Select>
+          </div>
+          <div>
+            <Label htmlFor="feeYear" className="sr-only">
+              Year
+            </Label>
+            <Select
+              id="feeYear"
+              className="min-h-9 w-auto border-0 bg-transparent px-1 shadow-none focus:ring-0"
+              value={year}
+              onChange={(event) => {
+                setYear(event.target.value)
+                setPage(1)
+              }}
+            >
+              {YEAR_OPTIONS.map((option) => (
+                <option key={option} value={String(option)}>
+                  {option}
+                </option>
+              ))}
+            </Select>
+          </div>
+        </div>
+      </div>
 
       {error ? <Alert tone="danger" className="mb-4">{error}</Alert> : null}
       {issued.length > 0 ? (
@@ -329,156 +353,148 @@ export function MonthlyFeesPage() {
         </Alert>
       ) : null}
 
-      <Card className="mb-4">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <div>
-            <Label htmlFor="feeYear">Year</Label>
-            <Select
-              id="feeYear"
-              value={year}
-              onChange={(event) => {
-                setYear(event.target.value)
-                setPage(1)
-              }}
-            >
-              {YEAR_OPTIONS.map((option) => (
-                <option key={option} value={String(option)}>
-                  {option}
-                </option>
-              ))}
-            </Select>
-          </div>
-          <div>
-            <Label htmlFor="feeMonth">Month</Label>
-            <Select
-              id="feeMonth"
-              value={month}
-              onChange={(event) => {
-                setMonth(event.target.value)
-                setPage(1)
-              }}
-            >
-              {MONTH_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </Select>
-          </div>
-          <div>
-            <Label htmlFor="feeStatus">Payment status</Label>
-            <Select
-              id="feeStatus"
-              value={statusFilter}
-              onChange={(event) => {
-                setStatusFilter(event.target.value)
-                setPage(1)
-              }}
-            >
-              <option value="all">All statuses</option>
-              <option value="paid">Paid</option>
-              <option value="unpaid">Unpaid</option>
-              <option value="partial">Partially Paid</option>
-              <option value="multiple">Multiple unpaid months</option>
-            </Select>
-          </div>
-          <div>
-            <Label htmlFor="feeCategory">Connection type</Label>
-            <Select
-              id="feeCategory"
-              value={categoryFilter}
-              onChange={(event) => {
-                setCategoryFilter(event.target.value)
-                setPage(1)
-              }}
-            >
-              <option value="all">Residential and commercial</option>
-              {Object.values(CONNECTION_CATEGORIES).map((category) => (
-                <option key={category} value={category}>
-                  {CONNECTION_CATEGORY_LABELS[category]}
-                </option>
-              ))}
-            </Select>
-          </div>
-          <div>
-            <Label htmlFor="feeArea">Area</Label>
-            <Select
-              id="feeArea"
-              value={areaFilter}
-              onChange={(event) => {
-                setAreaFilter(event.target.value)
-                setPage(1)
-              }}
-            >
-              <option value="all">All village areas</option>
-              {areas.map((area) => (
-                <option key={area.id} value={area.id}>
-                  {area.name}
-                </option>
-              ))}
-            </Select>
-          </div>
-          <div className="sm:col-span-2 lg:col-span-3">
-            <Label htmlFor="feeSearch">Search</Label>
-            <Input
-              id="feeSearch"
-              value={query}
-              onChange={(event) => {
-                setQuery(event.target.value)
-                setPage(1)
-              }}
-              placeholder="Member name or member code"
-            />
-          </div>
-        </div>
-      </Card>
+      <MonthlyFeeCards stats={stats} year={year} month={month} loading={loading} showHeading={false} />
 
-      <div className="mb-6">
-        <MonthlyFeeCards stats={stats} year={year} month={month} loading={loading} />
+      <div className="mt-5 flex flex-col gap-3 lg:flex-row lg:items-center">
+        <div className="relative min-w-0 flex-1">
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
+          <Input
+            id="feeSearch"
+            className="pl-9"
+            value={query}
+            onChange={(event) => {
+              setQuery(event.target.value)
+              setPage(1)
+            }}
+            placeholder="Search members…"
+            aria-label="Search members"
+          />
+        </div>
+        <Select
+          id="feeArea"
+          className="lg:w-48"
+          value={areaFilter}
+          onChange={(event) => {
+            setAreaFilter(event.target.value)
+            setPage(1)
+          }}
+          aria-label="Filter by area"
+        >
+          <option value="all">All Areas</option>
+          {areas.map((area) => (
+            <option key={area.id} value={area.id}>
+              {area.name}
+            </option>
+          ))}
+        </Select>
+        <Select
+          id="feeCategory"
+          className="lg:w-52"
+          value={categoryFilter}
+          onChange={(event) => {
+            setCategoryFilter(event.target.value)
+            setPage(1)
+          }}
+          aria-label="Filter by connection type"
+        >
+          <option value="all">All Connection Types</option>
+          {Object.values(CONNECTION_CATEGORIES).map((category) => (
+            <option key={category} value={category}>
+              {CONNECTION_CATEGORY_LABELS[category]}
+            </option>
+          ))}
+        </Select>
+        <Select
+          id="feeStatus"
+          className="lg:w-48"
+          value={statusFilter}
+          onChange={(event) => {
+            setStatusFilter(event.target.value)
+            setPage(1)
+          }}
+          aria-label="Filter by payment status"
+        >
+          <option value="all">All Status</option>
+          <option value="paid">Paid</option>
+          <option value="unpaid">Unpaid</option>
+          <option value="partial">Partially Paid</option>
+          <option value="multiple">Multiple unpaid months</option>
+        </Select>
+        <Button
+          variant="outline"
+          className="shrink-0"
+          onClick={() =>
+            exportMonthlyFeeCsv(
+              filtered,
+              `monthly-fees-${year}-${String(month).padStart(2, '0')}.csv`,
+            )
+          }
+          disabled={filtered.length === 0}
+        >
+          <Download className="size-4" />
+          Export Report
+        </Button>
       </div>
 
-      {loading ? (
-        <Spinner label="Loading monthly fee records" />
-      ) : bills.length === 0 ? (
-        <Alert tone="info">
-          No bills for {periodLabel(Number(year), Number(month))}.{' '}
-          {isOps ? (
-            <>
-              Save the fee policy if needed, then{' '}
-              <Link to="/admin/billing" className="font-medium text-brand-800 underline">
-                generate this month on Billing
-              </Link>
-              . Amounts are not invented here.
-            </>
+      <div className={`mt-5 ${panelOpen ? 'xl:grid xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start xl:gap-4' : ''}`}>
+        <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          {loading ? (
+            <Spinner label="Loading monthly fee records" />
+          ) : bills.length === 0 ? (
+            <Alert tone="info">
+              No bills for {periodLabel(Number(year), Number(month))}.{' '}
+              {isOps ? (
+                <>
+                  Save the fee policy if needed, then{' '}
+                  <Link to="/admin/billing" className="font-medium text-brand-800 underline">
+                    generate this month on Billing
+                  </Link>
+                  . Amounts are not invented here.
+                </>
+              ) : (
+                'Ask committee staff to generate this month after the fee policy is saved.'
+              )}
+            </Alert>
           ) : (
-            'Ask committee staff to generate this month after the fee policy is saved.'
+            <>
+              <Table
+                className="border-0"
+                columns={columns}
+                rows={paged}
+                empty="No members match these filters."
+                onRowClick={(row) => openProfile(row.member_id)}
+                isRowSelected={(row) => row.member_id === profileMemberId}
+              />
+              <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <p className="text-sm text-slate-600">
+                  Showing {rangeStart}–{rangeEnd} of {filtered.length} members
+                </p>
+                <Pagination page={currentPage} pageCount={pageCount} onPageChange={setPage} className="mt-0 justify-end" />
+              </div>
+            </>
           )}
-        </Alert>
-      ) : (
-        <Card>
-          <Table
-            columns={columns}
-            rows={paged}
-            empty="No members match these filters."
-            onRowClick={(row) => openProfile(row.member_id)}
-          />
-          <Pagination page={currentPage} pageCount={pageCount} onPageChange={setPage} />
-        </Card>
-      )}
+        </div>
 
-      <Modal
-        open={Boolean(profileMemberId)}
-        title="Member payment history"
-        onClose={() => setProfileMemberId(null)}
-        className="max-w-4xl"
-      >
-        <MemberFeeProfile
-          member={profileData.member}
-          bills={profileData.bills}
-          loading={profileLoading}
-          onRecord={openPay}
-        />
-      </Modal>
+        {panelOpen ? (
+          <>
+            <button
+              type="button"
+              className="fixed inset-0 z-30 bg-brand-950/40 xl:hidden"
+              aria-label="Close member details"
+              onClick={closeProfile}
+            />
+            <aside className="fixed inset-y-0 right-0 z-40 flex w-full max-w-md flex-col overflow-hidden border-l border-slate-200 bg-white shadow-xl xl:sticky xl:top-20 xl:z-0 xl:max-h-[calc(100vh-6rem)] xl:max-w-none xl:rounded-2xl xl:border xl:shadow-sm">
+              <MemberFeeProfile
+                member={profileData.member}
+                bills={profileData.bills}
+                loading={profileLoading}
+                onRecord={openPay}
+                onClose={closeProfile}
+              />
+            </aside>
+          </>
+        ) : null}
+      </div>
 
       <Modal
         open={payBills.length > 0}

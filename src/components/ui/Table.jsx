@@ -1,6 +1,6 @@
 import { cn } from '../../utils/cn'
 
-export function Table({ columns, rows, empty, className, onRowClick }) {
+export function Table({ columns, rows, empty, className, onRowClick, isRowSelected }) {
   return (
     <div className={cn('rounded-lg border border-slate-200', className)}>
       <div className="overflow-x-auto">
@@ -16,19 +16,26 @@ export function Table({ columns, rows, empty, className, onRowClick }) {
           </thead>
           {rows.length > 0 ? (
             <tbody className="divide-y divide-slate-100 bg-white">
-              {rows.map((row) => (
-                <tr
-                  key={row.id}
-                  className={cn('hover:bg-slate-50', onRowClick && 'cursor-pointer')}
-                  onClick={onRowClick ? () => onRowClick(row) : undefined}
-                >
-                  {columns.map((column) => (
-                    <td key={column.key} className="whitespace-nowrap px-4 py-3 text-brand-950">
-                      {column.render ? column.render(row) : row[column.key]}
-                    </td>
-                  ))}
-                </tr>
-              ))}
+              {rows.map((row) => {
+                const selected = isRowSelected ? isRowSelected(row) : false
+                return (
+                  <tr
+                    key={row.id}
+                    className={cn(
+                      'hover:bg-slate-50',
+                      onRowClick && 'cursor-pointer',
+                      selected && 'bg-brand-50 hover:bg-brand-50',
+                    )}
+                    onClick={onRowClick ? () => onRowClick(row) : undefined}
+                  >
+                    {columns.map((column) => (
+                      <td key={column.key} className="whitespace-nowrap px-4 py-3 text-brand-950">
+                        {column.render ? column.render(row) : row[column.key]}
+                      </td>
+                    ))}
+                  </tr>
+                )
+              })}
             </tbody>
           ) : null}
         </table>

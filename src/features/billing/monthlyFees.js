@@ -168,3 +168,58 @@ export const MONTH_OPTIONS = [
 ]
 
 export const YEAR_OPTIONS = [2024, 2025, 2026, 2027, 2028]
+
+export function memberInitials(name) {
+  const parts = String(name || '')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+  if (parts.length === 0) return '?'
+  return parts
+    .slice(0, 2)
+    .map((part) => part[0].toUpperCase())
+    .join('')
+}
+
+export function exportMonthlyFeeCsv(rows, filename) {
+  const header = [
+    'Member code',
+    'Name',
+    'Phone',
+    'Area',
+    'Type',
+    'Billing month',
+    'Monthly fee',
+    'Amount paid',
+    'Remaining',
+    'Status',
+    'Payment date',
+    'Receipt number',
+  ]
+  const lines = [header.join(',')]
+  rows.forEach((row) => {
+    const latest = latestCollection(row)
+    const cells = [
+      row.members?.member_code,
+      row.members?.full_name,
+      row.members?.phone,
+      feeAreaName(row),
+      row.category,
+      `${row.period_year}-${String(row.period_month).padStart(2, '0')}`,
+      Number(row.amount_due) + Number(row.late_fee || 0),
+      row.amount_paid,
+      remainingBalance(row),
+      row.status,
+      latest?.collectedAt || '',
+      latest?.receiptNumber || '',
+    ].map((value) => `"${String(value ?? '').replaceAll('"', '""')}"`)
+    lines.push(cells.join(','))
+  })
+  const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8' })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = filename
+  link.click()
+  URL.revokeObjectURL(url)
+}

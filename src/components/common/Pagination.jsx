@@ -1,10 +1,11 @@
 import { Button } from '../ui/Button'
+import { cn } from '../../utils/cn'
 
 export function Pagination({ page, pageCount, onPageChange, className }) {
   if (pageCount <= 1) return null
 
   return (
-    <div className={className || 'mt-4 flex items-center justify-between gap-3'}>
+    <div className={cn('mt-4 flex items-center justify-between gap-3', className)}>
       <p className="text-sm text-slate-600">
         Page {page} of {pageCount}
       </p>

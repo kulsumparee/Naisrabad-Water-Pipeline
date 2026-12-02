@@ -17,6 +17,13 @@ export function formatDate(value) {
   return new Date(value).toLocaleDateString('en-GB')
 }
 
+export function formatDateNumeric(value) {
+  if (!value) return '—'
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return '—'
+  return `${pad(date.getDate())}-${pad(date.getMonth() + 1)}-${date.getFullYear()}`
+}
+
 export function todayIsoDate() {
   const now = new Date()
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
