@@ -1,20 +1,24 @@
-import { MapPin, Phone, UserRound, X } from 'lucide-react'
+import { useState } from 'react'
+import { AlertTriangle, CheckCircle2, MapPin, Phone, UserRound, X } from 'lucide-react'
+import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { Spinner } from '../../components/ui/Spinner'
-import { BILL_STATUSES, CONNECTION_CATEGORY_LABELS, CONNECTION_STATUSES } from '../../utils/constants'
+import { BILL_STATUSES, CONNECTION_CATEGORY_LABELS, CONNECTION_STATUSES, MONTHLY_WATER_FEE } from '../../utils/constants'
 import { formatDateNumeric } from '../../utils/datetime'
-import { formatPkr, remainingBalance } from '../../utils/money'
+import { formatPkr, remainingBalance, shortPeriodLabel } from '../../utils/money'
 import { formatPakistanMobile } from '../../utils/validation'
 import { FeeStatusPill } from './FeeStatusPill'
 import { buildPaymentHistory, isOpenBillStatus, latestCollection, memberInitials } from './monthlyFees'
+
+const HISTORY_PREVIEW = 5
 
 function historyRows(month) {
   if (!month.bills.length) {
     return [
       {
         key: `missing-${month.year}-${month.month}`,
-        monthLabel: month.label,
-        amountLabel: '—',
+        monthLabel: shortPeriodLabel(month.year, month.month),
+        amountLabel: formatPkr(MONTHLY_WATER_FEE),
         status: BILL_STATUSES.UNPAID,
         paidOn: '—',
         paid: false,
@@ -25,7 +29,7 @@ function historyRows(month) {
     const latest = latestCollection(bill)
     return {
       key: bill.id,
-      monthLabel: month.label,
+      monthLabel: shortPeriodLabel(month.year, month.month),
       amountLabel: formatPkr(Number(bill.amount_due) + Number(bill.late_fee || 0)),
       status: bill.status || BILL_STATUSES.UNPAID,
       paidOn: latest ? formatDateNumeric(latest.collectedAt) : '—',
@@ -43,6 +47,8 @@ export function MemberFeeProfile({
   onRecord,
   onClose,
 }) {
+  const [showAll, setShowAll] = useState(false)
+
   if (loading) {
     return (
       <div className="flex min-h-64 items-center justify-center p-6">
@@ -59,14 +65,8 @@ export function MemberFeeProfile({
   const paidTotal = billList.reduce((sum, bill) => sum + Number(bill.amount_paid || 0), 0)
   const outstandingTotal = billList.reduce((sum, bill) => sum + remainingBalance(bill), 0)
   const history = buildPaymentHistory(billList, { throughYear, connections })
-  const rows = history.flatMap((group) =>
-    group.months.flatMap((month) => historyRows(month).map((row) => ({ ...row, year: group.year }))),
-  )
-  const unpaidMonths = history.reduce(
-    (count, group) =>
-      count + group.months.filter((month) => historyRows(month).some((row) => !row.paid)).length,
-    0,
-  )
+  const rows = history.flatMap((group) => group.months.flatMap((month) => historyRows(month)))
+  const visibleRows = showAll ? rows : rows.slice(0, HISTORY_PREVIEW)
   const openBills = billList.filter((bill) => isOpenBillStatus(bill.status))
   const primaryConnection =
     connections.find((row) => row.status === CONNECTION_STATUSES.ACTIVE) ||
@@ -75,93 +75,112 @@ export function MemberFeeProfile({
   const categoryLabel = CONNECTION_CATEGORY_LABELS[primaryConnection?.category] || '—'
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <div className="flex shrink-0 items-center justify-between border-b border-slate-100 bg-brand-50 px-5 py-3">
-        <div className="flex items-center gap-2 text-brand-800">
-          <UserRound className="size-4" aria-hidden="true" />
-          <h2 className="text-sm font-semibold">Member Details</h2>
+    <div className="flex h-full min-h-0 flex-col bg-white">
+      <div className="flex shrink-0 items-center justify-between rounded-t-2xl bg-brand-50 px-5 py-3">
+        <div className="flex items-center gap-2.5">
+          <span className="inline-flex size-8 items-center justify-center rounded-lg bg-brand-700 text-white">
+            <UserRound className="size-4" aria-hidden="true" />
+          </span>
+          <h2 className="text-sm font-semibold text-brand-900">Member Details</h2>
         </div>
         {onClose ? (
-          <Button variant="ghost" size="sm" className="px-2" onClick={onClose} aria-label="Close member details">
+          <Button variant="ghost" size="sm" className="px-2 text-brand-800" onClick={onClose} aria-label="Close member details">
             <X className="size-4" aria-hidden="true" />
           </Button>
         ) : null}
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto p-5">
-        <div className="flex items-start gap-3">
+      <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5">
+        <div className="flex items-center gap-3">
           <span className="inline-flex size-14 shrink-0 items-center justify-center rounded-full bg-brand-700 text-lg font-semibold text-white">
             {memberInitials(member.full_name)}
           </span>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h3 className="text-lg font-semibold text-brand-950">{member.full_name}</h3>
-              <span
-                className={
-                  member.is_active
-                    ? 'rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700'
-                    : 'rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600'
-                }
-              >
+              <h3 className="truncate text-lg font-semibold text-brand-950">{member.full_name}</h3>
+              <Badge tone={member.is_active ? 'success' : 'neutral'}>
                 {member.is_active ? 'Active' : 'Inactive'}
-              </span>
+              </Badge>
             </div>
-            <p className="mt-0.5 text-sm text-slate-600">
+            <p className="mt-0.5 text-sm text-slate-500">
               {member.member_code} · {categoryLabel}
-              {primaryConnection?.connection_code ? ` · ${primaryConnection.connection_code}` : ''}
             </p>
           </div>
         </div>
 
-        <dl className="mt-5 space-y-2 text-sm">
-          <div className="flex items-center gap-2 text-slate-700">
+        <div className="mt-4 space-y-2 text-sm text-slate-700">
+          <p className="flex items-center gap-2">
             <Phone className="size-4 text-brand-600" aria-hidden="true" />
-            <dt className="sr-only">Phone</dt>
-            <dd>{formatPakistanMobile(member.phone)}</dd>
-          </div>
-          <div className="flex items-center gap-2 text-slate-700">
+            {formatPakistanMobile(member.phone)}
+          </p>
+          <p className="flex items-center gap-2">
             <MapPin className="size-4 text-brand-600" aria-hidden="true" />
-            <dt className="sr-only">Area</dt>
-            <dd>{member.areas?.name || '—'}</dd>
-          </div>
-          <div>
-            <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">Address</dt>
-            <dd className="mt-1 text-brand-950">{member.address}</dd>
-          </div>
-          <p className="text-xs text-slate-500">CNIC is never shown on this page.</p>
-        </dl>
+            {member.areas?.name || '—'}
+          </p>
+        </div>
 
         <div className="mt-5 grid grid-cols-2 gap-3">
           <div className="rounded-xl border border-slate-200 bg-white px-3 py-3">
-            <p className="text-xs font-medium text-slate-500">Total Paid</p>
-            <p className="mt-1 text-base font-semibold text-brand-950">{formatPkr(paidTotal)}</p>
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <p className="text-xs font-medium text-slate-500">Total Paid</p>
+                <p className="mt-1 text-base font-semibold text-brand-950">{formatPkr(paidTotal)}</p>
+              </div>
+              <span className="inline-flex size-8 items-center justify-center rounded-lg bg-brand-50 text-brand-700">
+                <CheckCircle2 className="size-4" aria-hidden="true" />
+              </span>
+            </div>
           </div>
           <div className="rounded-xl border border-slate-200 bg-white px-3 py-3">
-            <p className="text-xs font-medium text-slate-500">Outstanding</p>
-            <p className="mt-1 text-base font-semibold text-brand-950">{formatPkr(outstandingTotal)}</p>
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <p className="text-xs font-medium text-slate-500">Outstanding</p>
+                <p className="mt-1 text-base font-semibold text-brand-950">{formatPkr(outstandingTotal)}</p>
+              </div>
+              <span className="inline-flex size-8 items-center justify-center rounded-lg bg-brand-50 text-brand-700">
+                <AlertTriangle className="size-4" aria-hidden="true" />
+              </span>
+            </div>
           </div>
         </div>
-        <p className="mt-3 text-sm text-slate-600">
-          Unpaid months: <span className="font-semibold text-brand-950">{unpaidMonths}</span>
-        </p>
 
-        <div className="mt-5">
-          <h3 className="text-sm font-semibold text-brand-900">Payment History</h3>
-          <p className="mt-1 text-xs text-slate-500">Every month in the year, paid or unpaid.</p>
-          <ul className="mt-3 divide-y divide-slate-100 rounded-xl border border-slate-200">
-            {rows.map((row) => (
-              <li key={row.key} className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 px-3 py-2.5 sm:grid-cols-[7.5rem_1fr_auto_6.5rem]">
-                <p className="text-sm font-medium text-brand-950">
-                  {row.monthLabel} {row.year}
-                </p>
-                <p className="text-sm text-slate-600 sm:text-right">{row.amountLabel}</p>
-                <div className="col-start-1 sm:col-start-3">
-                  <FeeStatusPill status={row.status} />
-                </div>
-                <p className="text-xs text-slate-500 sm:text-right sm:text-sm">{row.paidOn}</p>
-              </li>
-            ))}
-          </ul>
+        <div className="mt-6">
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <h3 className="text-sm font-semibold text-brand-900">Payment History</h3>
+            {rows.length > HISTORY_PREVIEW ? (
+              <button
+                type="button"
+                className="text-xs font-semibold text-brand-700 hover:text-brand-800"
+                onClick={() => setShowAll((current) => !current)}
+              >
+                {showAll ? 'Show less' : 'View All'}
+              </button>
+            ) : null}
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[20rem] text-left text-sm">
+              <thead>
+                <tr className="border-b border-slate-200 text-xs font-medium text-slate-500">
+                  <th className="pb-2 pr-3 font-medium">Month</th>
+                  <th className="pb-2 pr-3 font-medium">Amount</th>
+                  <th className="pb-2 pr-3 font-medium">Status</th>
+                  <th className="pb-2 font-medium">Payment Date</th>
+                </tr>
+              </thead>
+              <tbody>
+                {visibleRows.map((row) => (
+                  <tr key={row.key} className="border-b border-slate-100 last:border-0">
+                    <td className="py-2.5 pr-3 font-medium text-brand-950">{row.monthLabel}</td>
+                    <td className="py-2.5 pr-3 text-slate-700">{row.amountLabel}</td>
+                    <td className="py-2.5 pr-3">
+                      <FeeStatusPill status={row.status} />
+                    </td>
+                    <td className="py-2.5 text-slate-600">{row.paidOn}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
 
