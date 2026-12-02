@@ -91,8 +91,8 @@ export function BillingPage() {
     setGenerating(true)
     try {
       const { data, error: generateError } = await supabase.rpc('generate_monthly_bills', {
-        period_year: Number(year),
-        period_month: Number(month),
+        target_year: Number(year),
+        target_month: Number(month),
       })
       if (generateError) throw generateError
       setMessage(
