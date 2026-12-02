@@ -147,7 +147,7 @@ export async function loadMonthlyFeeBundle(year, month) {
 }
 
 export async function loadMemberFeeProfile(memberId) {
-  const [memberRows, billRows] = await Promise.all([
+  const [memberRows, billRows, connectionRows] = await Promise.all([
     supabase
       .from('members')
       .select('id, full_name, member_code, phone, address, is_active, areas(name)')
@@ -159,11 +159,20 @@ export async function loadMemberFeeProfile(memberId) {
       .eq('member_id', memberId)
       .order('period_year', { ascending: true })
       .order('period_month', { ascending: true }),
+    supabase
+      .from('connections')
+      .select('id, connection_code, category, status, created_at')
+      .eq('member_id', memberId),
   ])
 
   const error = memberRows.error || billRows.error
-  if (error) return { error: error.message, member: null, bills: [] }
-  return { error: '', member: memberRows.data, bills: billRows.data || [] }
+  if (error) return { error: error.message, member: null, bills: [], connections: [] }
+  return {
+    error: '',
+    member: memberRows.data,
+    bills: billRows.data || [],
+    connections: connectionRows.error ? [] : connectionRows.data || [],
+  }
 }
 
 export const MONTH_OPTIONS = [
@@ -180,6 +189,47 @@ export const MONTH_OPTIONS = [
   { value: '11', label: 'November' },
   { value: '12', label: 'December' },
 ]
+
+function yearFromTimestamp(value) {
+  const year = Number(String(value || '').slice(0, 4))
+  return Number.isFinite(year) && year >= 2000 ? year : null
+}
+
+export function buildPaymentHistory(bills, { throughYear, connections = [] } = {}) {
+  const years = new Set()
+  const selectedYear = Number(throughYear)
+  if (Number.isFinite(selectedYear)) years.add(selectedYear)
+  ;(bills || []).forEach((bill) => years.add(Number(bill.period_year)))
+  ;(connections || []).forEach((connection) => {
+    const year = yearFromTimestamp(connection.created_at)
+    if (year) years.add(year)
+  })
+  if (years.size === 0 && Number.isFinite(selectedYear)) years.add(selectedYear)
+
+  const billsByPeriod = new Map()
+  ;(bills || []).forEach((bill) => {
+    const key = `${bill.period_year}-${bill.period_month}`
+    const list = billsByPeriod.get(key) || []
+    list.push(bill)
+    billsByPeriod.set(key, list)
+  })
+
+  return [...years]
+    .filter((year) => Number.isFinite(year))
+    .sort((left, right) => right - left)
+    .map((year) => ({
+      year,
+      months: [...MONTH_OPTIONS].reverse().map((option) => {
+        const month = Number(option.value)
+        return {
+          year,
+          month,
+          label: option.label,
+          bills: billsByPeriod.get(`${year}-${month}`) || [],
+        }
+      }),
+    }))
+}
 
 export const YEAR_OPTIONS = [2024, 2025, 2026, 2027, 2028]
 

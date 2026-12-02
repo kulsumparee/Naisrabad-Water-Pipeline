@@ -1,19 +1,46 @@
 import { MapPin, Phone, UserRound, X } from 'lucide-react'
-import { useState } from 'react'
 import { Button } from '../../components/ui/Button'
 import { Spinner } from '../../components/ui/Spinner'
-import { CONNECTION_CATEGORY_LABELS } from '../../utils/constants'
+import { BILL_STATUSES, CONNECTION_CATEGORY_LABELS, CONNECTION_STATUSES } from '../../utils/constants'
 import { formatDateNumeric } from '../../utils/datetime'
-import { formatPkr, remainingBalance, shortPeriodLabel } from '../../utils/money'
+import { formatPkr, remainingBalance } from '../../utils/money'
 import { formatPakistanMobile } from '../../utils/validation'
 import { FeeStatusPill } from './FeeStatusPill'
-import { isOpenBillStatus, latestCollection, memberInitials } from './monthlyFees'
+import { buildPaymentHistory, isOpenBillStatus, latestCollection, memberInitials } from './monthlyFees'
 
-const HISTORY_PREVIEW = 5
+function monthRows(month) {
+  if (month.bills.length === 0) {
+    return [
+      {
+        key: `missing-${month.year}-${month.month}`,
+        amountLabel: '—',
+        status: BILL_STATUSES.UNPAID,
+        paidOn: null,
+        paid: false,
+      },
+    ]
+  }
+  return month.bills.map((bill) => {
+    const latest = latestCollection(bill)
+    return {
+      key: bill.id,
+      amountLabel: formatPkr(Number(bill.amount_due) + Number(bill.late_fee || 0)),
+      status: bill.status,
+      paidOn: latest ? formatDateNumeric(latest.collectedAt) : null,
+      paid: bill.status === BILL_STATUSES.PAID,
+    }
+  })
+}
 
-export function MemberFeeProfile({ member, bills, loading, onRecord, onClose }) {
-  const [showAll, setShowAll] = useState(false)
-
+export function MemberFeeProfile({
+  member,
+  bills,
+  connections = [],
+  throughYear,
+  loading,
+  onRecord,
+  onClose,
+}) {
   if (loading) {
     return (
       <div className="flex min-h-64 items-center justify-center p-6">
@@ -28,14 +55,16 @@ export function MemberFeeProfile({ member, bills, loading, onRecord, onClose }) 
 
   const paidTotal = bills.reduce((sum, bill) => sum + Number(bill.amount_paid || 0), 0)
   const outstandingTotal = bills.reduce((sum, bill) => sum + remainingBalance(bill), 0)
-  const unpaidMonths = bills.filter((bill) => isOpenBillStatus(bill.status)).length
-  const sortedBills = [...bills].sort((left, right) => {
-    if (left.period_year !== right.period_year) return right.period_year - left.period_year
-    return right.period_month - left.period_month
-  })
-  const visibleBills = showAll ? sortedBills : sortedBills.slice(0, HISTORY_PREVIEW)
+  const history = buildPaymentHistory(bills, { throughYear, connections })
+  const unpaidMonths = history.reduce((count, group) => {
+    const unpaidInYear = group.months.filter((month) => monthRows(month).some((row) => !row.paid)).length
+    return count + unpaidInYear
+  }, 0)
   const openBills = bills.filter((bill) => isOpenBillStatus(bill.status))
-  const primaryConnection = bills.find((bill) => bill.connections)?.connections
+  const primaryConnection =
+    connections.find((row) => row.status === CONNECTION_STATUSES.ACTIVE) ||
+    connections[0] ||
+    bills.find((bill) => bill.connections)?.connections
   const categoryLabel = CONNECTION_CATEGORY_LABELS[primaryConnection?.category] || '—'
 
   return (
@@ -47,7 +76,7 @@ export function MemberFeeProfile({ member, bills, loading, onRecord, onClose }) 
         </div>
         {onClose ? (
           <Button variant="ghost" size="sm" className="px-2" onClick={onClose} aria-label="Close member details">
-            <X className="size-4" />
+            <X className="size-4" aria-hidden="true" />
           </Button>
         ) : null}
       </div>
@@ -110,48 +139,41 @@ export function MemberFeeProfile({ member, bills, loading, onRecord, onClose }) 
         </p>
 
         <div>
-          <div className="mb-2 flex items-center justify-between gap-2">
-            <h3 className="text-sm font-semibold text-brand-900">Payment History</h3>
-            {sortedBills.length > HISTORY_PREVIEW ? (
-              <button
-                type="button"
-                className="text-xs font-medium text-brand-700 hover:text-brand-800"
-                onClick={() => setShowAll((current) => !current)}
-              >
-                {showAll ? 'Show less' : 'View All'}
-              </button>
-            ) : null}
-          </div>
-          {visibleBills.length === 0 ? (
+          <h3 className="mb-2 text-sm font-semibold text-brand-900">Payment History</h3>
+          {history.length === 0 ? (
             <p className="text-sm text-slate-500">No monthly bills have been generated for this household yet.</p>
           ) : (
-            <table className="w-full text-left text-sm">
-              <thead className="text-xs uppercase tracking-wide text-slate-500">
-                <tr>
-                  <th className="pb-2 font-medium">Month</th>
-                  <th className="pb-2 font-medium">Amount</th>
-                  <th className="pb-2 font-medium">Status</th>
-                  <th className="pb-2 font-medium">Payment Date</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {visibleBills.map((bill) => {
-                  const latest = latestCollection(bill)
-                  return (
-                    <tr key={bill.id}>
-                      <td className="py-2 text-brand-950">{shortPeriodLabel(bill.period_year, bill.period_month)}</td>
-                      <td className="py-2">{formatPkr(Number(bill.amount_due) + Number(bill.late_fee || 0))}</td>
-                      <td className="py-2">
-                        <FeeStatusPill status={bill.status} />
-                      </td>
-                      <td className="py-2 text-slate-600">
-                        {latest ? formatDateNumeric(latest.collectedAt) : '—'}
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
+            <div className="space-y-4">
+              {history.map((group) => (
+                <div key={group.year}>
+                  <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">{group.year}</p>
+                  <table className="w-full text-left text-sm">
+                    <thead className="text-xs uppercase tracking-wide text-slate-500">
+                      <tr>
+                        <th className="pb-2 font-medium">Month</th>
+                        <th className="pb-2 font-medium">Amount</th>
+                        <th className="pb-2 font-medium">Status</th>
+                        <th className="pb-2 font-medium">Payment Date</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {group.months.flatMap((month) =>
+                        monthRows(month).map((row) => (
+                          <tr key={row.key}>
+                            <td className="py-2 text-brand-950">{month.label}</td>
+                            <td className="py-2">{row.amountLabel}</td>
+                            <td className="py-2">
+                              <FeeStatusPill status={row.status} />
+                            </td>
+                            <td className="py-2 text-slate-600">{row.paidOn || '—'}</td>
+                          </tr>
+                        )),
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              ))}
+            </div>
           )}
         </div>
       </div>

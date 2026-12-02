@@ -78,7 +78,7 @@ export function MonthlyFeesPage() {
   const [categoryFilter, setCategoryFilter] = useState('all')
   const [page, setPage] = useState(1)
   const [profileMemberId, setProfileMemberId] = useState(null)
-  const [profileData, setProfileData] = useState({ member: null, bills: [] })
+  const [profileData, setProfileData] = useState({ member: null, bills: [], connections: [] })
   const [profileLoading, setProfileLoading] = useState(false)
   const [payBills, setPayBills] = useState([])
   const [selectedBillIds, setSelectedBillIds] = useState([])
@@ -192,13 +192,17 @@ export function MonthlyFeesPage() {
     setProfileLoading(true)
     const result = await loadMemberFeeProfile(memberId)
     if (result.error) setError(result.error)
-    setProfileData({ member: result.member, bills: result.bills })
+    setProfileData({
+      member: result.member,
+      bills: result.bills,
+      connections: result.connections,
+    })
     setProfileLoading(false)
   }
 
   function closeProfile() {
     setProfileMemberId(null)
-    setProfileData({ member: null, bills: [] })
+    setProfileData({ member: null, bills: [], connections: [] })
   }
 
   function openPay(rows) {
@@ -530,6 +534,8 @@ export function MonthlyFeesPage() {
               <MemberFeeProfile
                 member={profileData.member}
                 bills={profileData.bills}
+                connections={profileData.connections}
+                throughYear={year}
                 loading={profileLoading}
                 onRecord={openPay}
                 onClose={closeProfile}
