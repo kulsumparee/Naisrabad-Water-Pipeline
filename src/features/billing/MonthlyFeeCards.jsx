@@ -26,7 +26,7 @@ export function MonthlyFeeCards({
       {showHeading ? (
         <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h2 className="text-lg font-semibold text-brand-900">Fee</h2>
+            <h2 className="text-lg font-semibold text-brand-900">Fee Management</h2>
             <p className="mt-1 text-sm text-slate-600">Track payment status for all members in {period}.</p>
           </div>
           {action || showLink ? (
@@ -37,7 +37,7 @@ export function MonthlyFeeCards({
                   to={`/admin/monthly-fees?year=${year}&month=${month}`}
                   className="text-sm font-medium text-brand-700 hover:text-brand-800"
                 >
-                  Open fee records
+                  Open Fee Management
                 </Link>
               ) : null}
             </div>

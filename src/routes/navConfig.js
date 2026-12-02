@@ -78,7 +78,7 @@ export const adminNavGroups = [
       },
       {
         to: '/admin/monthly-fees',
-        label: 'Fee',
+        label: 'Fee Management',
         icon: CalendarCheck,
         roles: FINANCE,
       },

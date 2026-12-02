@@ -14,7 +14,6 @@ import { Textarea } from '../../components/ui/Textarea'
 import { useAuth } from '../../context/useAuth'
 import { supabase } from '../../lib/supabase'
 import {
-  CONNECTION_CATEGORIES,
   CONNECTION_CATEGORY_LABELS,
   PAGE_SIZE,
   PAYMENT_METHOD_LABELS,
@@ -75,7 +74,6 @@ export function MonthlyFeesPage() {
   const [statusFilter, setStatusFilter] = useState(statusFromSearch(searchParams.get('status')))
   const tableRef = useRef(null)
   const [areaFilter, setAreaFilter] = useState('all')
-  const [categoryFilter, setCategoryFilter] = useState('all')
   const [page, setPage] = useState(1)
   const [profileMemberId, setProfileMemberId] = useState(null)
   const [profileData, setProfileData] = useState({ member: null, bills: [], connections: [] })
@@ -158,7 +156,6 @@ export function MonthlyFeesPage() {
         const areaId = row.connections?.area_id || row.members?.area_id
         if (areaId !== areaFilter) return false
       }
-      if (categoryFilter !== 'all' && row.category !== categoryFilter) return false
       if (statusFilter === 'paid' && row.status !== 'paid') return false
       if (statusFilter === 'unpaid' && row.status !== 'unpaid' && row.status !== 'overdue') return false
       if (statusFilter === 'partial' && row.status !== 'partial') return false
@@ -176,7 +173,7 @@ export function MonthlyFeesPage() {
         .toLowerCase()
       return haystack.includes(needle)
     })
-  }, [bills, query, statusFilter, areaFilter, categoryFilter, openCounts])
+  }, [bills, query, statusFilter, areaFilter, openCounts])
 
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
   const currentPage = Math.min(page, pageCount)
@@ -333,11 +330,11 @@ export function MonthlyFeesPage() {
     <div>
       <div className="mb-5 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div className="flex items-start gap-3">
-          <span className="inline-flex size-11 items-center justify-center rounded-xl bg-brand-700 text-white">
-            <CalendarDays className="size-5" aria-hidden="true" />
+          <span className="inline-flex size-12 shrink-0 items-center justify-center rounded-xl bg-brand-700 text-white">
+            <CalendarDays className="size-6 shrink-0" strokeWidth={1.75} aria-hidden="true" />
           </span>
           <div>
-            <h1 className="text-2xl font-semibold tracking-tight text-brand-950">Fee</h1>
+            <h1 className="text-2xl font-semibold tracking-tight text-brand-950">Fee Management</h1>
             <p className="mt-1 text-sm text-slate-600">
               Existing active members keep their current connection. Generate the month, then record
               payment. Click Paid or Unpaid to list those households. CNIC is not shown.
@@ -418,23 +415,6 @@ export function MonthlyFeesPage() {
           {areas.map((area) => (
             <option key={area.id} value={area.id}>
               {area.name}
-            </option>
-          ))}
-        </Select>
-        <Select
-          id="feeCategory"
-          className="lg:w-52"
-          value={categoryFilter}
-          onChange={(event) => {
-            setCategoryFilter(event.target.value)
-            setPage(1)
-          }}
-          aria-label="Filter by connection type"
-        >
-          <option value="all">All Connection Types</option>
-          {Object.values(CONNECTION_CATEGORIES).map((category) => (
-            <option key={category} value={category}>
-              {CONNECTION_CATEGORY_LABELS[category]}
             </option>
           ))}
         </Select>
