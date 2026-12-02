@@ -263,7 +263,7 @@ export function buildPaymentHistory(bills, { throughYear, connections = [] } = {
     .sort((left, right) => right - left)
     .map((year) => ({
       year,
-      months: [...MONTH_OPTIONS].reverse().map((option) => {
+      months: MONTH_OPTIONS.map((option) => {
         const month = Number(option.value)
         return {
           year,
