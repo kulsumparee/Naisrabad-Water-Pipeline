@@ -13,7 +13,7 @@ import { Spinner } from '../../components/ui/Spinner'
 import { Table } from '../../components/ui/Table'
 import { Textarea } from '../../components/ui/Textarea'
 import { useAuth } from '../../context/useAuth'
-import { createAccount, registerMember, setMemberStatus } from '../../lib/functions'
+import { registerMember, setMemberStatus } from '../../lib/functions'
 import { supabase } from '../../lib/supabase'
 import { PAGE_SIZE, ROLE_LABELS, ROLES } from '../../utils/constants'
 import {
@@ -52,8 +52,6 @@ export function MembersPage() {
   const [form, setForm] = useState(emptyForm)
   const [saving, setSaving] = useState(false)
   const [secret, setSecret] = useState(null)
-  const [portalMember, setPortalMember] = useState(null)
-  const [portalEmail, setPortalEmail] = useState('')
 
   const load = useCallback(async () => {
     setError('')
@@ -229,40 +227,6 @@ export function MembersPage() {
     }
   }
 
-  async function handlePortal(event) {
-    event.preventDefault()
-    setError('')
-    if (!isValidEmail(portalEmail)) {
-      setError('Enter a valid email address for the member portal.')
-      return
-    }
-    setSaving(true)
-    try {
-      const result = await createAccount({
-        fullName: portalMember.full_name,
-        email: portalEmail,
-        role: ROLES.MEMBER,
-      })
-      const { error: linkError } = await supabase
-        .from('members')
-        .update({ user_id: result.userId })
-        .eq('id', portalMember.id)
-      if (linkError) throw linkError
-      setSecret({
-        email: result.email,
-        temporaryPassword: result.temporaryPassword,
-        memberCode: portalMember.member_code,
-      })
-      setPortalMember(null)
-      setPortalEmail('')
-      await load()
-    } catch (portalError) {
-      setError(portalError.message)
-    } finally {
-      setSaving(false)
-    }
-  }
-
   const columns = [
     { key: 'member_code', label: 'Member code' },
     { key: 'full_name', label: 'Full name' },
@@ -310,18 +274,6 @@ export function MembersPage() {
           <Button size="sm" variant="outline" onClick={() => openEdit(row)}>
             Edit
           </Button>
-          {!row.user_id ? (
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => {
-                setPortalMember(row)
-                setPortalEmail('')
-              }}
-            >
-              Portal login
-            </Button>
-          ) : null}
           <Button
             size="sm"
             variant={row.is_active ? 'danger' : 'secondary'}
@@ -338,7 +290,7 @@ export function MembersPage() {
     <div>
       <PageHeader
         title="Members"
-        description="Register households in Nasirabad, issue unique member codes, and optionally create a member-portal login. Cashiers never receive CNIC values from this system."
+        description="Register households in Nasirabad and issue unique member codes. Cashiers never receive CNIC values from this system."
         actions={<Button onClick={openCreate}>Register member</Button>}
       />
 
@@ -522,39 +474,6 @@ export function MembersPage() {
               rows={3}
               value={form.notes}
               onChange={(event) => setForm((current) => ({ ...current, notes: event.target.value }))}
-            />
-          </div>
-        </form>
-      </Modal>
-
-      <Modal
-        open={Boolean(portalMember)}
-        title="Create member portal login"
-        onClose={() => setPortalMember(null)}
-        footer={
-          <>
-            <Button variant="outline" onClick={() => setPortalMember(null)}>
-              Cancel
-            </Button>
-            <Button type="submit" form="portal-form" disabled={saving}>
-              {saving ? 'Creating…' : 'Create login'}
-            </Button>
-          </>
-        }
-      >
-        <form id="portal-form" className="space-y-4" onSubmit={handlePortal}>
-          <p className="text-sm text-slate-600">
-            Issue a sign-in for {portalMember?.full_name} ({portalMember?.member_code}). They must
-            change the temporary password on first use.
-          </p>
-          <div>
-            <Label htmlFor="portalEmail">Email</Label>
-            <Input
-              id="portalEmail"
-              type="email"
-              value={portalEmail}
-              onChange={(event) => setPortalEmail(event.target.value)}
-              required
             />
           </div>
         </form>

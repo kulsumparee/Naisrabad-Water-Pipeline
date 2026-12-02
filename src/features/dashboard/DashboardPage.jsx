@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import {
   Activity,
   AlertCircle,
@@ -46,6 +47,7 @@ function currentPeriod() {
 
 export function DashboardPage() {
   const { profile } = useAuth()
+  const navigate = useNavigate()
   const isOps = profile?.role === ROLES.SUPER_ADMIN || profile?.role === ROLES.COMMITTEE
   const initial = currentPeriod()
   const [feeYear, setFeeYear] = useState(initial.year)
@@ -260,6 +262,9 @@ export function DashboardPage() {
           month={feeMonth}
           loading={feeLoading}
           showLink
+          onFilter={(status) =>
+            navigate(`/admin/monthly-fees?year=${feeYear}&month=${feeMonth}&status=${status}`)
+          }
           action={
             <PeriodPicker
               idPrefix="dashboardFee"
@@ -308,7 +313,7 @@ export function DashboardPage() {
             rows={unpaidPreview}
             empty={
               feeLoading
-                ? 'Loading monthly fees…'
+                ? 'Loading fee records…'
                 : 'No unpaid bills for this month. Generate bills on Billing after the fee policy is saved.'
             }
           />

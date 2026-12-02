@@ -20,6 +20,10 @@ import {
 } from 'lucide-react'
 import { ROLES } from '../utils/constants'
 
+const STAFF = [ROLES.SUPER_ADMIN]
+const OPS = [ROLES.SUPER_ADMIN, ROLES.COMMITTEE]
+const FINANCE = [ROLES.SUPER_ADMIN, ROLES.COMMITTEE, ROLES.CASHIER]
+
 export const adminNavGroups = [
   {
     label: 'Overview',
@@ -29,30 +33,54 @@ export const adminNavGroups = [
         label: 'Dashboard',
         icon: LayoutDashboard,
         end: true,
-        roles: [ROLES.SUPER_ADMIN, ROLES.COMMITTEE, ROLES.CASHIER],
+        roles: FINANCE,
       },
     ],
   },
   {
-    label: 'People and areas',
+    label: 'Daily work',
     items: [
       {
         to: '/admin/staff',
         label: 'Staff accounts',
         icon: Users,
-        roles: [ROLES.SUPER_ADMIN],
-      },
-      {
-        to: '/admin/members',
-        label: 'Members',
-        icon: UserRound,
-        roles: [ROLES.SUPER_ADMIN, ROLES.COMMITTEE],
+        roles: STAFF,
       },
       {
         to: '/admin/areas',
         label: 'Village areas',
         icon: MapPin,
-        roles: [ROLES.SUPER_ADMIN, ROLES.COMMITTEE],
+        roles: OPS,
+      },
+      {
+        to: '/admin/members',
+        label: 'Members',
+        icon: UserRound,
+        roles: OPS,
+      },
+      {
+        to: '/admin/connections',
+        label: 'Connections',
+        icon: Droplets,
+        roles: OPS,
+      },
+      {
+        to: '/admin/billing',
+        label: 'Billing',
+        icon: FileText,
+        roles: OPS,
+      },
+      {
+        to: '/admin/payments',
+        label: 'Payments',
+        icon: Wallet,
+        roles: FINANCE,
+      },
+      {
+        to: '/admin/monthly-fees',
+        label: 'Fee',
+        icon: CalendarCheck,
+        roles: FINANCE,
       },
     ],
   },
@@ -60,57 +88,22 @@ export const adminNavGroups = [
     label: 'Operations',
     items: [
       {
-        to: '/admin/connections',
-        label: 'Connections',
-        icon: Droplets,
-        roles: [ROLES.SUPER_ADMIN, ROLES.COMMITTEE],
-      },
-      {
         to: '/admin/schedules',
         label: 'Water schedules',
         icon: CalendarDays,
-        roles: [ROLES.SUPER_ADMIN, ROLES.COMMITTEE],
+        roles: OPS,
       },
       {
         to: '/admin/complaints',
         label: 'Complaints',
         icon: MessageSquareWarning,
-        roles: [ROLES.SUPER_ADMIN, ROLES.COMMITTEE],
+        roles: OPS,
       },
       {
         to: '/admin/maintenance',
         label: 'Maintenance',
         icon: Wrench,
-        roles: [ROLES.SUPER_ADMIN, ROLES.COMMITTEE],
-      },
-    ],
-  },
-  {
-    label: 'Finance',
-    items: [
-      {
-        to: '/admin/billing',
-        label: 'Billing',
-        icon: FileText,
-        roles: [ROLES.SUPER_ADMIN, ROLES.COMMITTEE],
-      },
-      {
-        to: '/admin/monthly-fees',
-        label: 'Monthly fees',
-        icon: CalendarCheck,
-        roles: [ROLES.SUPER_ADMIN, ROLES.COMMITTEE, ROLES.CASHIER],
-      },
-      {
-        to: '/admin/payments',
-        label: 'Payments',
-        icon: Wallet,
-        roles: [ROLES.SUPER_ADMIN, ROLES.COMMITTEE, ROLES.CASHIER],
-      },
-      {
-        to: '/admin/reports',
-        label: 'Reports',
-        icon: BarChart3,
-        roles: [ROLES.SUPER_ADMIN, ROLES.COMMITTEE, ROLES.CASHIER],
+        roles: OPS,
       },
     ],
   },
@@ -121,13 +114,13 @@ export const adminNavGroups = [
         to: '/admin/announcements',
         label: 'Announcements',
         icon: Megaphone,
-        roles: [ROLES.SUPER_ADMIN, ROLES.COMMITTEE],
+        roles: OPS,
       },
       {
         to: '/admin/notifications',
         label: 'Notifications',
         icon: Bell,
-        roles: [ROLES.SUPER_ADMIN, ROLES.COMMITTEE],
+        roles: OPS,
       },
     ],
   },
@@ -135,16 +128,22 @@ export const adminNavGroups = [
     label: 'System',
     items: [
       {
+        to: '/admin/reports',
+        label: 'Reports',
+        icon: BarChart3,
+        roles: FINANCE,
+      },
+      {
         to: '/admin/audit',
         label: 'Audit logs',
         icon: ClipboardList,
-        roles: [ROLES.SUPER_ADMIN],
+        roles: STAFF,
       },
       {
         to: '/admin/settings',
         label: 'Settings',
         icon: Settings,
-        roles: [ROLES.SUPER_ADMIN],
+        roles: STAFF,
       },
     ],
   },

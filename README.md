@@ -20,7 +20,7 @@ Production UI: `https://naisrabad-water-pipeline.vercel.app`
 | Edge Functions | Deployed |
 | Areas, members, connections | Live |
 | Billing, payments, receipts | Live (amounts come from saved committee policy) |
-| Monthly fee tracking | Live (one paid/unpaid status per billing month) |
+| Fee tracking | Live (one paid/unpaid status per billing month) |
 | Water schedules, announcements, notifications | Live |
 | Member household portal extras | Live |
 | Complaints, maintenance, reports | Live |
@@ -52,7 +52,7 @@ Sign in at `https://naisrabad-water-pipeline.vercel.app` with the Super Admin ac
 3. **Members** — Register member. Required: full name, Pakistani mobile `03XXXXXXXXX`, address. Optional: area, CNIC, portal email. Cashiers cannot register members and never see CNIC.
 4. **Connections** — submit a residential or commercial application, then approve or reject it. Approval assigns the village area and issues `NWP-C-0001`.
 5. **Billing** — Super Admin or Committee saves residential fee, commercial fee and due day. No bills can be generated until that policy is saved. Amounts are not shipped in the code.
-6. **Monthly fees** — staff pick a billing month on the dashboard or Monthly fees page to see paid, unpaid and partially paid households. Click a member for that household’s month-by-month history. Recording a payment for January never marks February as paid.
+6. **Fee** — staff pick a billing month on the dashboard or Fee page to see paid and unpaid households. Click Paid Members or Unpaid Members to list those households. Click a member for that household’s month-by-month history. Recording a payment for January never marks February as paid.
 7. **Payments** — Cashier records collections against a selected bill or records an advance. Receipts use `R-YYYY-000001`.
 8. **Schedules and announcements** — set weekly water times per area, then publish notices. Members see only their area.
 9. **Complaints and maintenance** — members submit `CMP-YYYY-000001` tickets. Committee logs pipeline work as `MNT-YYYY-000001`.
@@ -140,7 +140,7 @@ Uses the existing `bills` table (one row per connection per month). No duplicate
 
 1. Apply `supabase/migrations/20251202_monthly_fee_tracking.sql` so collections can store the payment date.
 2. Run `supabase/migrations/20251202_monthly_fee_tracking.verify.sql`.
-3. Super Admin, Committee and Cashier open **Monthly fees** (and the dashboard month selector). Cashiers still never see CNIC.
+3. Super Admin, Committee and Cashier open **Fee** (and the dashboard month selector). Cashiers still never see CNIC.
 
 Rollback: `supabase/migrations/20251202_monthly_fee_tracking.rollback.sql`.
 
@@ -174,7 +174,7 @@ Rollback: `supabase/migrations/20251202_monthly_fee_tracking.rollback.sql`.
 | --- | --- | --- |
 | Super Admin | Yes | Staff workspace, staff accounts, audit logs, settings, schedules and announcements |
 | Committee | Yes | Staff workspace without staff/settings/audit; schedules, announcements, complaints, maintenance and reports |
-| Cashier | Yes | Dashboard, monthly fees, payments and finance reports; no CNIC, no complaint/maintenance write |
+| Cashier | Yes | Dashboard, Fee, payments and finance reports; no CNIC, no complaint/maintenance write |
 | Member | Yes | Own household, connections, bills, receipts, area schedule, announcements, complaints and notifications |
 | Anonymous | Sign-in only | No tables |
 

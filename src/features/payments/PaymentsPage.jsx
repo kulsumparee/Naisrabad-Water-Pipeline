@@ -247,7 +247,7 @@ export function PaymentsPage() {
     <div>
       <PageHeader
         title="Payments"
-        description="Cashiers collect against a specific unpaid bill or record an advance. Use Monthly fees to see every month’s paid and unpaid status. Receipts use R-YYYY-000001. CNIC is never shown here."
+        description="Cashiers collect against a specific unpaid bill or record an advance. Use Fee to see every month’s paid and unpaid status. Receipts use R-YYYY-000001. CNIC is never shown here."
         actions={
           <Button
             variant="secondary"

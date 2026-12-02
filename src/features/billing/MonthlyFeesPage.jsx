@@ -1,5 +1,5 @@
 import { CalendarDays, Download, Search } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Pagination } from '../../components/common/Pagination'
 import { Alert } from '../../components/ui/Alert'
@@ -50,6 +50,13 @@ function currentPeriod() {
   return { year: String(now.getFullYear()), month: String(now.getMonth() + 1) }
 }
 
+function statusFromSearch(value) {
+  if (value === 'paid' || value === 'unpaid' || value === 'partial' || value === 'multiple') {
+    return value
+  }
+  return 'all'
+}
+
 export function MonthlyFeesPage() {
   const { profile } = useAuth()
   const isOps = profile?.role === ROLES.SUPER_ADMIN || profile?.role === ROLES.COMMITTEE
@@ -64,7 +71,8 @@ export function MonthlyFeesPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [query, setQuery] = useState('')
-  const [statusFilter, setStatusFilter] = useState('all')
+  const [statusFilter, setStatusFilter] = useState(statusFromSearch(searchParams.get('status')))
+  const tableRef = useRef(null)
   const [areaFilter, setAreaFilter] = useState('all')
   const [categoryFilter, setCategoryFilter] = useState('all')
   const [page, setPage] = useState(1)
@@ -94,8 +102,16 @@ export function MonthlyFeesPage() {
   }, [load])
 
   useEffect(() => {
-    setSearchParams({ year, month }, { replace: true })
-  }, [year, month, setSearchParams])
+    const next = { year, month }
+    if (statusFilter !== 'all') next.status = statusFilter
+    setSearchParams(next, { replace: true })
+  }, [year, month, statusFilter, setSearchParams])
+
+  function applyStatusFilter(nextStatus) {
+    setStatusFilter((current) => (current === nextStatus ? 'all' : nextStatus))
+    setPage(1)
+    tableRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
 
   const openCounts = useMemo(() => countOpenBillsByMember(openBills), [openBills])
   const stats = useMemo(
@@ -285,11 +301,10 @@ export function MonthlyFeesPage() {
             <CalendarDays className="size-5" aria-hidden="true" />
           </span>
           <div>
-            <h1 className="text-2xl font-semibold tracking-tight text-brand-950">
-              Monthly Water Fee Management
-            </h1>
+            <h1 className="text-2xl font-semibold tracking-tight text-brand-950">Fee</h1>
             <p className="mt-1 text-sm text-slate-600">
-              Track payment status for all members. Click a household to open full details. CNIC is not shown.
+              Track payment status for all members. Click Paid or Unpaid to list those households.
+              Click a row for full details. CNIC is not shown.
             </p>
           </div>
         </div>
@@ -319,7 +334,15 @@ export function MonthlyFeesPage() {
         </Alert>
       ) : null}
 
-      <MonthlyFeeCards stats={stats} year={year} month={month} loading={loading} showHeading={false} />
+      <MonthlyFeeCards
+        stats={stats}
+        year={year}
+        month={month}
+        loading={loading}
+        showHeading={false}
+        statusFilter={statusFilter}
+        onFilter={applyStatusFilter}
+      />
 
       <div className="mt-5 flex flex-col gap-3 lg:flex-row lg:items-center">
         <div className="relative min-w-0 flex-1">
@@ -392,7 +415,7 @@ export function MonthlyFeesPage() {
           onClick={() =>
             exportMonthlyFeeCsv(
               filtered,
-              `monthly-fees-${year}-${String(month).padStart(2, '0')}.csv`,
+              `fees-${year}-${String(month).padStart(2, '0')}.csv`,
             )
           }
           disabled={filtered.length === 0}
@@ -403,9 +426,9 @@ export function MonthlyFeesPage() {
       </div>
 
       <div className={`mt-5 ${panelOpen ? 'xl:grid xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start xl:gap-4' : ''}`}>
-        <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+        <div ref={tableRef} className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
           {loading ? (
-            <Spinner label="Loading monthly fee records" />
+            <Spinner label="Loading fee records" />
           ) : bills.length === 0 ? (
             <Alert tone="info">
               No bills for {periodLabel(Number(year), Number(month))}.{' '}
@@ -423,6 +446,17 @@ export function MonthlyFeesPage() {
             </Alert>
           ) : (
             <>
+              <p className="mb-3 text-sm font-medium text-brand-900">
+                {statusFilter === 'paid'
+                  ? `Paid members in ${periodLabel(Number(year), Number(month))}`
+                  : statusFilter === 'unpaid'
+                    ? `Unpaid members in ${periodLabel(Number(year), Number(month))}`
+                    : statusFilter === 'partial'
+                      ? `Partially paid members in ${periodLabel(Number(year), Number(month))}`
+                      : statusFilter === 'multiple'
+                        ? 'Members with more than one unpaid month'
+                        : `All billed members in ${periodLabel(Number(year), Number(month))}`}
+              </p>
               <Table
                 className="border-0"
                 columns={columns}

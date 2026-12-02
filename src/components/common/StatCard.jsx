@@ -1,8 +1,21 @@
 import { Card } from '../ui/Card'
+import { cn } from '../../utils/cn'
 
-export function StatCard({ label, value, hint, icon: Icon }) {
+export function StatCard({ label, value, hint, icon: Icon, onClick, active = false }) {
+  const clickable = typeof onClick === 'function'
+
   return (
-    <Card className="p-4">
+    <Card
+      as={clickable ? 'button' : 'section'}
+      type={clickable ? 'button' : undefined}
+      onClick={onClick}
+      aria-pressed={clickable ? active : undefined}
+      className={cn(
+        'p-4 text-left',
+        clickable ? 'w-full cursor-pointer transition-colors hover:border-brand-300' : '',
+        active ? 'border-brand-400 ring-2 ring-brand-700/15' : '',
+      )}
+    >
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="text-sm text-slate-500">{label}</p>
