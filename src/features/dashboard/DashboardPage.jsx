@@ -14,8 +14,6 @@ import { StatCard } from '../../components/common/StatCard'
 import { Alert } from '../../components/ui/Alert'
 import { Badge } from '../../components/ui/Badge'
 import { Card, CardHeader } from '../../components/ui/Card'
-import { Label } from '../../components/ui/Label'
-import { Select } from '../../components/ui/Select'
 import { Spinner } from '../../components/ui/Spinner'
 import { Table } from '../../components/ui/Table'
 import { useAuth } from '../../context/useAuth'
@@ -31,13 +29,12 @@ import {
 import { formatTime } from '../../utils/datetime'
 import { formatPkr, remainingBalance } from '../../utils/money'
 import { MonthlyFeeCards } from '../billing/MonthlyFeeCards'
+import { PeriodPicker } from '../billing/PeriodPicker'
 import {
   feeAreaName,
   isOpenBillStatus,
   loadMonthlyFeeBundle,
-  MONTH_OPTIONS,
   summarizeMonthlyFees,
-  YEAR_OPTIONS,
 } from '../billing/monthlyFees'
 
 const JS_WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']
@@ -257,34 +254,23 @@ export function DashboardPage() {
       </div>
 
       <Card className="mt-6">
-        <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:max-w-md">
-          <div>
-            <Label htmlFor="dashboardFeeYear">Billing year</Label>
-            <Select id="dashboardFeeYear" value={feeYear} onChange={(event) => setFeeYear(event.target.value)}>
-              {YEAR_OPTIONS.map((option) => (
-                <option key={option} value={String(option)}>
-                  {option}
-                </option>
-              ))}
-            </Select>
-          </div>
-          <div>
-            <Label htmlFor="dashboardFeeMonth">Billing month</Label>
-            <Select id="dashboardFeeMonth" value={feeMonth} onChange={(event) => setFeeMonth(event.target.value)}>
-              {MONTH_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </Select>
-          </div>
-        </div>
         <MonthlyFeeCards
           stats={feeStats}
           year={feeYear}
           month={feeMonth}
           loading={feeLoading}
           showLink
+          action={
+            <PeriodPicker
+              idPrefix="dashboardFee"
+              year={feeYear}
+              month={feeMonth}
+              onChange={(next) => {
+                setFeeYear(next.year)
+                setFeeMonth(next.month)
+              }}
+            />
+          }
         />
         <div className="mt-6">
           <CardHeader

@@ -169,6 +169,23 @@ export const MONTH_OPTIONS = [
 
 export const YEAR_OPTIONS = [2024, 2025, 2026, 2027, 2028]
 
+export function shiftPeriod(year, month, deltaMonths) {
+  const minYear = YEAR_OPTIONS[0]
+  const maxYear = YEAR_OPTIONS[YEAR_OPTIONS.length - 1]
+  const date = new Date(Number(year), Number(month) - 1 + Number(deltaMonths), 1)
+  let nextYear = date.getFullYear()
+  let nextMonth = date.getMonth() + 1
+  if (nextYear < minYear) {
+    nextYear = minYear
+    nextMonth = 1
+  }
+  if (nextYear > maxYear) {
+    nextYear = maxYear
+    nextMonth = 12
+  }
+  return { year: String(nextYear), month: String(nextMonth) }
+}
+
 export function memberInitials(name) {
   const parts = String(name || '')
     .trim()

@@ -27,6 +27,7 @@ import { formatPakistanMobile } from '../../utils/validation'
 import { FeeStatusPill } from './FeeStatusPill'
 import { MemberFeeProfile } from './MemberFeeProfile'
 import { MonthlyFeeCards } from './MonthlyFeeCards'
+import { PeriodPicker } from './PeriodPicker'
 import {
   countOpenBillsByMember,
   exportMonthlyFeeCsv,
@@ -35,9 +36,7 @@ import {
   latestCollection,
   loadMemberFeeProfile,
   loadMonthlyFeeBundle,
-  MONTH_OPTIONS,
   summarizeMonthlyFees,
-  YEAR_OPTIONS,
 } from './monthlyFees'
 
 const emptyPayment = {
@@ -294,49 +293,16 @@ export function MonthlyFeesPage() {
             </p>
           </div>
         </div>
-        <div className="flex flex-wrap items-end gap-2 rounded-full border border-slate-200 bg-white px-3 py-2 shadow-sm">
-          <CalendarDays className="mb-2 size-4 text-brand-700" aria-hidden="true" />
-          <div>
-            <Label htmlFor="feeMonth" className="sr-only">
-              Month
-            </Label>
-            <Select
-              id="feeMonth"
-              className="min-h-9 w-auto border-0 bg-transparent px-1 shadow-none focus:ring-0"
-              value={month}
-              onChange={(event) => {
-                setMonth(event.target.value)
-                setPage(1)
-              }}
-            >
-              {MONTH_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </Select>
-          </div>
-          <div>
-            <Label htmlFor="feeYear" className="sr-only">
-              Year
-            </Label>
-            <Select
-              id="feeYear"
-              className="min-h-9 w-auto border-0 bg-transparent px-1 shadow-none focus:ring-0"
-              value={year}
-              onChange={(event) => {
-                setYear(event.target.value)
-                setPage(1)
-              }}
-            >
-              {YEAR_OPTIONS.map((option) => (
-                <option key={option} value={String(option)}>
-                  {option}
-                </option>
-              ))}
-            </Select>
-          </div>
-        </div>
+        <PeriodPicker
+          idPrefix="fee"
+          year={year}
+          month={month}
+          onChange={(next) => {
+            setYear(next.year)
+            setMonth(next.month)
+            setPage(1)
+          }}
+        />
       </div>
 
       {error ? <Alert tone="danger" className="mb-4">{error}</Alert> : null}

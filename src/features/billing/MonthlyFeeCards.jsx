@@ -10,7 +10,15 @@ import { Link } from 'react-router-dom'
 import { StatCard } from '../../components/common/StatCard'
 import { formatPkr, periodLabel } from '../../utils/money'
 
-export function MonthlyFeeCards({ stats, year, month, loading, showLink = false, showHeading = true }) {
+export function MonthlyFeeCards({
+  stats,
+  year,
+  month,
+  loading,
+  showLink = false,
+  showHeading = true,
+  action = null,
+}) {
   const period = periodLabel(Number(year), Number(month))
   const billed = stats.billedMembers || 0
   const paidPercent = billed ? Math.round((stats.paidMembers / billed) * 1000) / 10 : null
@@ -25,13 +33,18 @@ export function MonthlyFeeCards({ stats, year, month, loading, showLink = false,
             <h2 className="text-lg font-semibold text-brand-900">Monthly Water Fee Management</h2>
             <p className="mt-1 text-sm text-slate-600">Track payment status for all members in {period}.</p>
           </div>
-          {showLink ? (
-            <Link
-              to={`/admin/monthly-fees?year=${year}&month=${month}`}
-              className="text-sm font-medium text-brand-700 hover:text-brand-800"
-            >
-              Open monthly records
-            </Link>
+          {action || showLink ? (
+            <div className="flex flex-col items-stretch gap-3 sm:items-end">
+              {action}
+              {showLink ? (
+                <Link
+                  to={`/admin/monthly-fees?year=${year}&month=${month}`}
+                  className="text-sm font-medium text-brand-700 hover:text-brand-800"
+                >
+                  Open monthly records
+                </Link>
+              ) : null}
+            </div>
           ) : null}
         </div>
       ) : null}
