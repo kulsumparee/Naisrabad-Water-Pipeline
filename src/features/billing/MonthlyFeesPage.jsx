@@ -98,7 +98,14 @@ export function MonthlyFeesPage() {
   const [showPolicy, setShowPolicy] = useState(false)
   const [collectMemberId, setCollectMemberId] = useState(null)
   const [collectPreset, setCollectPreset] = useState([])
-  const [issued, setIssued] = useState(null)
+  const [issued, setIssued] = useState(() => {
+    try {
+      const raw = sessionStorage.getItem('nwp-last-receipt')
+      return raw ? JSON.parse(raw) : null
+    } catch {
+      return null
+    }
+  })
   const [generating, setGenerating] = useState(false)
   const [message, setMessage] = useState('')
 
@@ -264,12 +271,22 @@ export function MonthlyFeesPage() {
     setCollectPreset([])
   }
 
+  function keepReceipt(value) {
+    setIssued(value)
+    try {
+      if (value) sessionStorage.setItem('nwp-last-receipt', JSON.stringify(value))
+      else sessionStorage.removeItem('nwp-last-receipt')
+    } catch {
+      /* ignore quota / private mode */
+    }
+  }
+
   function printReceipt() {
     window.print()
   }
 
   async function handleCollected(result) {
-    setIssued({
+    keepReceipt({
       member: result.member,
       lines: result.lines || [],
       total: Number(result.total || 0),
@@ -505,7 +522,7 @@ export function MonthlyFeesPage() {
               <Printer className="size-4" aria-hidden="true" />
               Print receipt
             </Button>
-            <Button variant="outline" size="sm" onClick={() => setIssued(null)}>
+            <Button variant="outline" size="sm" onClick={() => keepReceipt(null)}>
               Dismiss
             </Button>
           </div>
