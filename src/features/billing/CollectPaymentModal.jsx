@@ -157,7 +157,17 @@ export function CollectPaymentModal({
       setError(result.error)
       return
     }
-    onCollected?.(result)
+    onCollected?.({
+      ...result,
+      member,
+      method,
+      collectedOn,
+      lines: (result.receipts || []).map((item) => ({
+        year: Number(item.year),
+        month: Number(item.month),
+        amount: Number(item.amount || 0),
+      })),
+    })
   }
 
   return (

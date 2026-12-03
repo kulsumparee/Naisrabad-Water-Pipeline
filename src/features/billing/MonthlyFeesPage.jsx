@@ -1,4 +1,4 @@
-import { AlertTriangle, CalendarDays, Download, Search, Users, Wallet } from 'lucide-react'
+import { AlertTriangle, CalendarDays, Download, Printer, Search, Users, Wallet } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Pagination } from '../../components/common/Pagination'
@@ -22,6 +22,7 @@ import { formatPakistanMobile } from '../../utils/validation'
 import { cn } from '../../utils/cn'
 import { BillingPolicyForm } from './BillingPolicyForm'
 import { CollectPaymentModal } from './CollectPaymentModal'
+import { FeeReceiptPrint } from './FeeReceiptPrint'
 import { FeeStatusPill } from './FeeStatusPill'
 import { MemberFeeProfile } from './MemberFeeProfile'
 import { MonthlyFeeCards } from './MonthlyFeeCards'
@@ -97,7 +98,7 @@ export function MonthlyFeesPage() {
   const [showPolicy, setShowPolicy] = useState(false)
   const [collectMemberId, setCollectMemberId] = useState(null)
   const [collectPreset, setCollectPreset] = useState([])
-  const [issued, setIssued] = useState([])
+  const [issued, setIssued] = useState(null)
   const [generating, setGenerating] = useState(false)
   const [message, setMessage] = useState('')
 
@@ -263,8 +264,19 @@ export function MonthlyFeesPage() {
     setCollectPreset([])
   }
 
+  function printReceipt() {
+    window.print()
+  }
+
   async function handleCollected(result) {
-    setIssued(result.receipts || [])
+    setIssued({
+      member: result.member,
+      lines: result.lines || [],
+      total: Number(result.total || 0),
+      receipts: result.receipts || [],
+      method: result.method,
+      collectedOn: result.collectedOn,
+    })
     closeCollect()
     if (profileMemberId) {
       const refreshed = await loadMemberFeeProfile(profileMemberId)
@@ -407,6 +419,7 @@ export function MonthlyFeesPage() {
 
   return (
     <div>
+      <div className="print:hidden">
       <div className="mb-5 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div className="flex items-start gap-3">
           <span className="inline-flex size-12 shrink-0 items-center justify-center rounded-xl bg-brand-700 text-white">
@@ -478,17 +491,24 @@ export function MonthlyFeesPage() {
 
       {error ? <Alert tone="danger" className="mb-4">{error}</Alert> : null}
       {message ? <Alert tone="success" className="mb-4">{message}</Alert> : null}
-      {issued.length > 0 ? (
+      {issued ? (
         <Alert tone="success" title="Receipt issued" className="mb-4">
-          {issued.map((item) => (
+          {(issued.receipts || []).map((item) => (
             <p key={item.payment_id || item.receipt_number} className="font-mono">
               {item.receipt_number}
-              {item.year && item.month ? ` · ${item.month}/${item.year}` : ''} · {formatPkr(item.amount)}
+              {item.year && item.month ? ` · ${periodLabel(item.year, item.month)}` : ''} · {formatPkr(item.amount)}
             </p>
           ))}
-          <Button className="mt-3" variant="outline" size="sm" onClick={() => setIssued([])}>
-            Dismiss
-          </Button>
+          <p className="mt-1 font-semibold">Total {formatPkr(issued.total)}</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Button size="sm" onClick={printReceipt}>
+              <Printer className="size-4" aria-hidden="true" />
+              Print receipt
+            </Button>
+            <Button variant="outline" size="sm" onClick={() => setIssued(null)}>
+              Dismiss
+            </Button>
+          </div>
         </Alert>
       ) : null}
 
@@ -685,6 +705,16 @@ export function MonthlyFeesPage() {
         preset={collectPreset}
         onClose={closeCollect}
         onCollected={handleCollected}
+      />
+      </div>
+
+      <FeeReceiptPrint
+        member={issued?.member}
+        lines={issued?.lines || []}
+        total={issued?.total || 0}
+        receipts={issued?.receipts || []}
+        method={issued?.method}
+        collectedOn={issued?.collectedOn}
       />
     </div>
   )

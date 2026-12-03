@@ -47,10 +47,10 @@ export function AdminLayout() {
   }, [groups, location.pathname])
 
   return (
-    <div className="min-h-screen bg-surface">
+    <div className="min-h-screen bg-surface print:bg-white">
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-white focus:px-3 focus:py-2"
+        className="sr-only print:hidden focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-white focus:px-3 focus:py-2"
       >
         Skip to main content
       </a>
@@ -58,7 +58,7 @@ export function AdminLayout() {
       {mobileOpen ? (
         <button
           type="button"
-          className="fixed inset-0 z-30 bg-brand-950/40 lg:hidden"
+          className="fixed inset-0 z-30 bg-brand-950/40 print:hidden lg:hidden"
           aria-label="Close navigation"
           onClick={() => setMobileOpen(false)}
         />
@@ -98,7 +98,7 @@ export function AdminLayout() {
         </nav>
       </aside>
 
-      <div className="lg:pl-72">
+      <div className="lg:pl-72 print:pl-0">
         <header className="sticky top-0 z-20 border-b border-slate-200 bg-white print:hidden">
           <div className="flex min-h-16 items-center gap-3 px-4">
             <Button
