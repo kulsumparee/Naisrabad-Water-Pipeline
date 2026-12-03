@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
+  AlertTriangle,
   CalendarDays,
   MapPin,
   Megaphone,
@@ -151,6 +152,7 @@ export function DashboardPage() {
 
   const firstName = (profile?.full_name || 'there').split(' ')[0]
   const period = periodLabel(Number(feeYear), Number(feeMonth))
+  const feesPath = `/admin/monthly-fees?year=${feeYear}&month=${feeMonth}`
 
   return (
     <div>
@@ -161,7 +163,7 @@ export function DashboardPage() {
         </h1>
         <p className="mt-2 max-w-2xl text-base text-slate-600">
           {isCashier
-            ? 'Fee Management is your daily page. Open unpaid members and collect in a few taps.'
+            ? 'Fee Management is your daily page. Collect this month, or open All dues.'
             : 'Tap a box to start. This office list is short on purpose, so anyone in the village can use it.'}
         </p>
       </header>
@@ -170,17 +172,17 @@ export function DashboardPage() {
 
       <div className="grid gap-4 sm:grid-cols-2">
         <ActionCard
-          to="/admin/monthly-fees?status=unpaid"
-          title="Collect fees"
-          hint="Open unpaid members, tap the months, issue the receipt."
+          to={`${feesPath}&view=month&status=unpaid`}
+          title="Collect this month"
+          hint={`Take PKR 100 for ${period}.`}
           icon={Receipt}
           highlight
         />
         <ActionCard
-          to="/admin/monthly-fees?status=paid"
-          title="Paid members"
-          hint="Households with nothing outstanding."
-          icon={UserRound}
+          to="/admin/monthly-fees?view=dues"
+          title="All dues"
+          hint="Everyone who still owes, from any month."
+          icon={AlertTriangle}
         />
         {isOps ? (
           <>
@@ -266,13 +268,18 @@ export function DashboardPage() {
             rows={unpaidPreview}
             empty={`Everyone billed for ${period} has paid, or this month’s bills are not created yet.`}
             onRowClick={(row) =>
-              navigate(`/admin/monthly-fees?status=unpaid&member=${row.member_id}`)
+              navigate(`/admin/monthly-fees?year=${feeYear}&month=${feeMonth}&member=${row.member_id}`)
             }
           />
         )}
-        <Link to="/admin/monthly-fees?status=unpaid" className="mt-4 inline-block text-sm font-semibold text-brand-800 hover:underline">
-          Open unpaid members
-        </Link>
+        <div className="mt-4 flex flex-wrap gap-4 text-sm font-semibold">
+          <Link to={`${feesPath}&view=month`} className="text-brand-800 hover:underline">
+            Open this month
+          </Link>
+          <Link to="/admin/monthly-fees?view=dues" className="text-brand-800 hover:underline">
+            Open all dues
+          </Link>
+        </div>
       </Card>
 
       <Card className="mt-6">

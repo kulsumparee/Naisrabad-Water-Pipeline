@@ -66,7 +66,7 @@ export function AdminLayout() {
 
       <aside
         className={cn(
-          'fixed inset-y-0 left-0 z-40 flex w-72 flex-col bg-brand-900 text-white transition-transform lg:translate-x-0',
+          'fixed inset-y-0 left-0 z-40 flex w-72 flex-col bg-brand-900 text-white transition-transform print:hidden lg:translate-x-0',
           mobileOpen ? 'translate-x-0' : '-translate-x-full',
         )}
       >
@@ -99,7 +99,7 @@ export function AdminLayout() {
       </aside>
 
       <div className="lg:pl-72">
-        <header className="sticky top-0 z-20 border-b border-slate-200 bg-white">
+        <header className="sticky top-0 z-20 border-b border-slate-200 bg-white print:hidden">
           <div className="flex min-h-16 items-center gap-3 px-4">
             <Button
               variant="ghost"
@@ -119,9 +119,9 @@ export function AdminLayout() {
             <UserMenu />
           </div>
         </header>
-        <main id="main-content" className="px-4 py-6 sm:px-6 lg:px-8">
+        <main id="main-content" className="px-4 py-6 sm:px-6 lg:px-8 print:p-0">
           {profile.role === ROLES.CASHIER ? (
-            <p className="mb-4 rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600">
+            <p className="mb-4 rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600 print:hidden">
               You can collect fees here. Member ID cards (CNIC) stay hidden.
             </p>
           ) : null}

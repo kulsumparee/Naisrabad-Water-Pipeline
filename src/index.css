@@ -56,3 +56,13 @@ body {
   outline: 2px solid var(--color-accent-600);
   outline-offset: 2px;
 }
+
+@media print {
+  body {
+    background: #fff;
+  }
+
+  #root {
+    min-height: 0;
+  }
+}

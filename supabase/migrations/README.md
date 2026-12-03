@@ -98,4 +98,4 @@ Run `20251203_restrict_refresh_overdue_bills.sql` so only staff can apply late f
 
 ## Collect several months at once
 
-Run `20251203_collect_member_months.sql`. Staff open an unpaid member, tick outstanding months, and issue one receipt total. Missing bills for that household’s active tap are created from the current PKR 100 policy.
+Run `20251203_collect_member_months.sql`. On Unpaid, staff tick outstanding months in the table, issue one receipt total, then print it. Missing bills for that household’s active tap are created from the current PKR 100 policy.
