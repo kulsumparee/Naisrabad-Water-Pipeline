@@ -51,7 +51,7 @@ The staff menu is short on purpose. Village committee and cashiers start on **Ho
 
 1. **Staff** — Super Admin creates Committee and Cashier users. They must change the temporary password on first sign-in.
 2. **Areas** — add the Nasirabad neighbourhoods that water is distributed to.
-3. **Members** — Register member. Required: full name, Pakistani mobile `03XXXXXXXXX`, address. Optional: area, CNIC, portal email. Cashiers cannot register members and never see CNIC.
+3. **Members** — Register member. Required: full name, Pakistani mobile `03XXXXXXXXX`, address, village area, and CNIC. Optional: portal email. Cashiers cannot register members and never see CNIC.
 4. **Water taps** — submit a residential or commercial application, then approve or reject it. Approval assigns the village area and issues `NWP-C-0001`.
 5. **Fee Management** — this is the only money page. Use the **Unpaid** and **Paid** tabs. Unpaid is a table of outstanding months. Tick the months they are paying, check the total, issue the receipt, then print it. Paying January never marks February as paid. Receipts use `R-YYYY-000001`.
 6. **Water times** and **Notices** — set weekly water times per area, then publish notices. Members see only their area.

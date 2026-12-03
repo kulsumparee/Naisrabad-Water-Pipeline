@@ -47,7 +47,13 @@ Deno.serve(async (request) => {
     if (notes.length > 1000) {
       return json(request, 400, { error: 'Notes must be 1000 characters or fewer' })
     }
-    if (rawCnic && !cnic) {
+    if (!areaId) {
+      return json(request, 400, { error: 'Select the village area' })
+    }
+    if (!rawCnic) {
+      return json(request, 400, { error: 'Enter the 13-digit CNIC' })
+    }
+    if (!cnic) {
       return json(request, 400, { error: 'CNIC must be 13 digits' })
     }
     if (email && !isEmail(email)) {
@@ -114,22 +120,20 @@ Deno.serve(async (request) => {
       return json(request, 400, { error: memberError?.message || message })
     }
 
-    if (cnic) {
-      const { error: identityError } = await caller.admin.from('member_identity').insert({
-        member_id: member.id,
-        cnic_normalized: cnic,
-      })
-      if (identityError) {
-        await caller.admin.from('members').delete().eq('id', member.id)
-        if (userId) {
-          await caller.admin.from('profiles').delete().eq('id', userId)
-          await caller.admin.auth.admin.deleteUser(userId)
-        }
-        const duplicate = identityError.message?.toLowerCase().includes('duplicate')
-        return json(request, 400, {
-          error: duplicate ? 'A member with this CNIC already exists' : 'Unable to save CNIC',
-        })
+    const { error: identityError } = await caller.admin.from('member_identity').insert({
+      member_id: member.id,
+      cnic_normalized: cnic,
+    })
+    if (identityError) {
+      await caller.admin.from('members').delete().eq('id', member.id)
+      if (userId) {
+        await caller.admin.from('profiles').delete().eq('id', userId)
+        await caller.admin.auth.admin.deleteUser(userId)
       }
+      const duplicate = identityError.message?.toLowerCase().includes('duplicate')
+      return json(request, 400, {
+        error: duplicate ? 'A member with this CNIC already exists' : 'Unable to save CNIC',
+      })
     }
 
     await writeAudit(caller.admin, caller.profile.id, 'member_registered', 'member', member.id, {

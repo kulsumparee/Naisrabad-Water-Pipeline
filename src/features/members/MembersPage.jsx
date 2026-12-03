@@ -155,8 +155,12 @@ export function MembersPage() {
       setError('Enter a household address of at least 5 characters.')
       return
     }
-    if (cnicValue && !isCnic(cnicValue)) {
-      setError('CNIC must be 13 digits.')
+    if (!form.areaId) {
+      setError('Select the village area.')
+      return
+    }
+    if (canSeeCnic && !isCnic(cnicValue)) {
+      setError('Enter the 13-digit CNIC.')
       return
     }
     if (!editing && form.email.trim() && !isValidEmail(form.email)) {
@@ -174,16 +178,15 @@ export function MembersPage() {
             phone,
             address,
             notes: notes || null,
-            area_id: form.areaId || null,
+            area_id: form.areaId,
           })
           .eq('id', editing.id)
         if (updateError) throw updateError
 
         if (canSeeCnic) {
-          const normalized = cnicValue ? normalizeCnic(cnicValue) : null
           const { error: identityError } = await supabase.from('member_identity').upsert({
             member_id: editing.id,
-            cnic_normalized: normalized,
+            cnic_normalized: normalizeCnic(cnicValue),
           })
           if (identityError) {
             const duplicate = identityError.message.toLowerCase().includes('duplicate')
@@ -196,8 +199,8 @@ export function MembersPage() {
           phone,
           address,
           notes,
-          areaId: form.areaId || null,
-          cnic: cnicValue || null,
+          areaId: form.areaId,
+          cnic: cnicValue,
           email: form.email.trim() || null,
         })
         if (result.temporaryPassword) {
@@ -422,15 +425,16 @@ export function MembersPage() {
             />
           </div>
           <div>
-            <Label htmlFor="memberArea" optional>
+            <Label htmlFor="memberArea">
               Village area
             </Label>
             <Select
               id="memberArea"
               value={form.areaId}
               onChange={(event) => setForm((current) => ({ ...current, areaId: event.target.value }))}
+              required
             >
-              <option value="">Not assigned</option>
+              <option value="">Select area</option>
               {areas.filter((area) => area.is_active || area.id === form.areaId).map((area) => (
                 <option key={area.id} value={area.id}>
                   {area.name}
@@ -440,7 +444,7 @@ export function MembersPage() {
           </div>
           {canSeeCnic ? (
             <div>
-              <Label htmlFor="memberCnic" optional>
+              <Label htmlFor="memberCnic">
                 CNIC
               </Label>
               <Input
@@ -448,6 +452,7 @@ export function MembersPage() {
                 value={form.cnic}
                 onChange={(event) => setForm((current) => ({ ...current, cnic: event.target.value }))}
                 placeholder="XXXXX-XXXXXXX-X"
+                required
               />
             </div>
           ) : null}
