@@ -95,6 +95,55 @@ export function groupOpenBillsByMember(openBills) {
   return [...members.values()].sort((left, right) => right.remaining - left.remaining)
 }
 
+export async function loadFeeDesk() {
+  await supabase.rpc('refresh_overdue_bills')
+  const [memberRows, openRows, areaRows] = await Promise.all([
+    supabase
+      .from('members')
+      .select('id, full_name, member_code, phone, area_id, is_active, areas(name)')
+      .eq('is_active', true)
+      .order('full_name'),
+    supabase
+      .from('bills')
+      .select(BILL_DETAIL_SELECT)
+      .in('status', [BILL_STATUSES.UNPAID, BILL_STATUSES.PARTIAL, BILL_STATUSES.OVERDUE])
+      .order('period_year', { ascending: true })
+      .order('period_month', { ascending: true }),
+    supabase.from('areas').select('id, name').eq('is_active', true).order('name'),
+  ])
+  const firstError = memberRows.error || openRows.error || areaRows.error
+  if (firstError) {
+    return { error: firstError.message, members: [], openBills: [], areas: [] }
+  }
+  return {
+    error: '',
+    members: memberRows.data || [],
+    openBills: openRows.data || [],
+    areas: areaRows.data || [],
+  }
+}
+
+export function buildMemberDeskRows(members, openBills) {
+  const grouped = groupOpenBillsByMember(openBills)
+  const byId = new Map(grouped.map((row) => [row.member_id, row]))
+  return (members || [])
+    .map((member) => {
+      const dues = byId.get(member.id)
+      return {
+        id: member.id,
+        member_id: member.id,
+        members: member,
+        bills: dues?.bills || [],
+        remaining: dues?.remaining || 0,
+        unpaid: Boolean(dues && dues.bills.length > 0),
+      }
+    })
+    .sort((left, right) => {
+      if (left.unpaid !== right.unpaid) return left.unpaid ? -1 : 1
+      return (left.members?.full_name || '').localeCompare(right.members?.full_name || '')
+    })
+}
+
 export function summarizeOverallDues(openBills) {
   const grouped = groupOpenBillsByMember(openBills)
   return {

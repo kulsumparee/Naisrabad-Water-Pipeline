@@ -8,7 +8,7 @@ export function Table({ columns, rows, empty, className, onRowClick, isRowSelect
           <thead className="bg-slate-50 text-slate-600">
             <tr>
               {columns.map((column) => (
-                <th key={column.key} className="whitespace-nowrap px-4 py-3 font-medium">
+                <th key={column.key} className={cn('whitespace-nowrap px-4 py-3 font-medium', column.className)}>
                   {column.label}
                 </th>
               ))}
@@ -29,7 +29,7 @@ export function Table({ columns, rows, empty, className, onRowClick, isRowSelect
                     onClick={onRowClick ? () => onRowClick(row) : undefined}
                   >
                     {columns.map((column) => (
-                      <td key={column.key} className="whitespace-nowrap px-4 py-3 text-brand-950">
+                      <td key={column.key} className={cn('whitespace-nowrap px-4 py-3 text-brand-950', column.className)}>
                         {column.render ? column.render(row) : row[column.key]}
                       </td>
                     ))}

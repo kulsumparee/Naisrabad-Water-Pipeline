@@ -1,19 +1,20 @@
-import { Card } from '../ui/Card'
 import { cn } from '../../utils/cn'
 
 export function StatCard({ label, value, hint, icon: Icon, onClick, active = false }) {
   const clickable = typeof onClick === 'function'
+  const Component = clickable ? 'button' : 'section'
 
   return (
-    <Card
-      as={clickable ? 'button' : 'section'}
+    <Component
       type={clickable ? 'button' : undefined}
       onClick={onClick}
       aria-pressed={clickable ? active : undefined}
       className={cn(
-        'p-4 text-left',
-        clickable ? 'w-full cursor-pointer transition-colors hover:border-brand-300' : '',
-        active ? 'border-brand-400 ring-2 ring-brand-700/15' : '',
+        'rounded-xl border p-4 text-left shadow-sm',
+        clickable ? 'w-full cursor-pointer transition-colors' : '',
+        active
+          ? 'border-brand-700 bg-brand-50'
+          : 'border-slate-200 bg-white hover:border-brand-300',
       )}
     >
       <div className="flex items-start justify-between gap-3">
@@ -23,11 +24,16 @@ export function StatCard({ label, value, hint, icon: Icon, onClick, active = fal
           {hint ? <p className="mt-1 text-xs text-slate-500">{hint}</p> : null}
         </div>
         {Icon ? (
-          <span className="inline-flex size-10 items-center justify-center rounded-lg bg-brand-50 text-brand-700">
+          <span
+            className={cn(
+              'inline-flex size-10 items-center justify-center rounded-lg',
+              active ? 'bg-brand-700 text-white' : 'bg-brand-50 text-brand-700',
+            )}
+          >
             <Icon className="size-5" aria-hidden="true" />
           </span>
         ) : null}
       </div>
-    </Card>
+    </Component>
   )
 }
