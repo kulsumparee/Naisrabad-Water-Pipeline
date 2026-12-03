@@ -91,3 +91,7 @@ Rollback: `20251202_monthly_fee_tracking.rollback.sql`.
 ## Generate bills parameter names
 
 Run `20251202_fix_generate_monthly_bills.sql` after monthly fee tracking. This renames `generate_monthly_bills` arguments to `target_year` and `target_month` so they do not clash with `bills.period_year`.
+
+## Restrict overdue refresh
+
+Run `20251203_restrict_refresh_overdue_bills.sql` so only staff can apply late fees. Members can no longer run this for the whole village.

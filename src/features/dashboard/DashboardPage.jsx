@@ -1,35 +1,23 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import {
-  Activity,
-  AlertCircle,
   CalendarDays,
-  Droplets,
+  MapPin,
+  Megaphone,
   MessageSquareWarning,
+  Receipt,
   UserRound,
-  Wallet,
   Wrench,
 } from 'lucide-react'
-import { PageHeader } from '../../components/common/PageHeader'
-import { StatCard } from '../../components/common/StatCard'
 import { Alert } from '../../components/ui/Alert'
-import { Badge } from '../../components/ui/Badge'
 import { Card, CardHeader } from '../../components/ui/Card'
 import { Spinner } from '../../components/ui/Spinner'
 import { Table } from '../../components/ui/Table'
 import { useAuth } from '../../context/useAuth'
 import { supabase } from '../../lib/supabase'
-import {
-  BILL_STATUS_TONES,
-  CONNECTION_STATUS_LABELS,
-  CONNECTION_STATUS_TONES,
-  FEE_STATUS_LABELS,
-  ROLES,
-  WEEKDAY_LABELS,
-} from '../../utils/constants'
+import { ROLES, WEEKDAY_LABELS } from '../../utils/constants'
 import { formatTime } from '../../utils/datetime'
-import { formatPkr, remainingBalance } from '../../utils/money'
-import { MonthlyFeeCards } from '../billing/MonthlyFeeCards'
+import { formatPkr, periodLabel, remainingBalance } from '../../utils/money'
 import { PeriodPicker } from '../billing/PeriodPicker'
 import {
   feeAreaName,
@@ -45,26 +33,47 @@ function currentPeriod() {
   return { year: String(now.getFullYear()), month: String(now.getMonth() + 1) }
 }
 
+function ActionCard({ to, title, hint, icon: Icon, highlight = false }) {
+  return (
+    <Link
+      to={to}
+      className={`flex min-h-28 items-start gap-4 rounded-2xl border p-5 shadow-sm transition-colors ${
+        highlight
+          ? 'border-brand-700 bg-brand-700 text-white hover:bg-brand-800'
+          : 'border-slate-200 bg-white hover:border-brand-300 hover:bg-brand-50/60'
+      }`}
+    >
+      <span
+        className={`inline-flex size-12 shrink-0 items-center justify-center rounded-xl ${
+          highlight ? 'bg-white/15 text-white' : 'bg-brand-50 text-brand-700'
+        }`}
+      >
+        <Icon className="size-6" aria-hidden="true" />
+      </span>
+      <span>
+        <span className={`block text-lg font-semibold ${highlight ? 'text-white' : 'text-brand-950'}`}>
+          {title}
+        </span>
+        <span className={`mt-1 block text-sm ${highlight ? 'text-brand-100' : 'text-slate-600'}`}>{hint}</span>
+      </span>
+    </Link>
+  )
+}
+
 export function DashboardPage() {
   const { profile } = useAuth()
   const navigate = useNavigate()
   const isOps = profile?.role === ROLES.SUPER_ADMIN || profile?.role === ROLES.COMMITTEE
+  const isCashier = profile?.role === ROLES.CASHIER
   const initial = currentPeriod()
   const [feeYear, setFeeYear] = useState(initial.year)
   const [feeMonth, setFeeMonth] = useState(initial.month)
   const [loading, setLoading] = useState(true)
   const [feeLoading, setFeeLoading] = useState(true)
   const [error, setError] = useState('')
-  const [stats, setStats] = useState({
-    members: 0,
-    activeConnections: 0,
-    pending: 0,
-    collections: 0,
-    outstanding: 0,
-    openComplaints: 0,
-    activeMaintenance: 0,
-  })
-  const [recent, setRecent] = useState([])
+  const [households, setHouseholds] = useState(0)
+  const [pendingTaps, setPendingTaps] = useState(0)
+  const [openComplaints, setOpenComplaints] = useState(0)
   const [slots, setSlots] = useState([])
   const [feeBills, setFeeBills] = useState([])
   const [feeOpenBills, setFeeOpenBills] = useState([])
@@ -75,71 +84,28 @@ export function DashboardPage() {
     let mounted = true
 
     async function load() {
-      const monthStart = new Date()
-      monthStart.setDate(1)
-      monthStart.setHours(0, 0, 0, 0)
       const requests = [
-        supabase.from('members').select('id', { count: 'exact', head: true }),
-        supabase.from('connections').select('id', { count: 'exact', head: true }).eq('status', 'active'),
+        supabase.from('members').select('id', { count: 'exact', head: true }).eq('is_active', true),
         supabase.from('connections').select('id', { count: 'exact', head: true }).eq('status', 'applied'),
-        supabase
-          .from('connections')
-          .select('id, connection_code, status, created_at, members(full_name, member_code), areas(name)')
-          .order('created_at', { ascending: false })
-          .limit(5),
-        supabase.from('payments').select('amount, collected_at').gte('collected_at', monthStart.toISOString()),
-        supabase.from('bills').select('amount_due, late_fee, amount_paid, status').neq('status', 'paid'),
         supabase.from('distribution_slots').select('id, weekday, starts_at, ends_at, is_active, areas(name)').eq('is_active', true),
       ]
       if (isOps) {
         requests.push(
           supabase.from('complaints').select('id', { count: 'exact', head: true }).in('status', ['open', 'investigating']),
         )
-        requests.push(
-          supabase.from('maintenance_jobs').select('id', { count: 'exact', head: true }).in('status', ['planned', 'in_progress']),
-        )
       }
 
-      const [
-        members,
-        active,
-        pending,
-        connections,
-        payments,
-        openBills,
-        slotRows,
-        complaintRows,
-        maintenanceRows,
-      ] = await Promise.all(requests)
-
+      const [members, pending, slotRows, complaintRows] = await Promise.all(requests)
       if (!mounted) return
 
-      const firstError =
-        members.error ||
-        active.error ||
-        pending.error ||
-        connections.error ||
-        payments.error ||
-        openBills.error ||
-        slotRows.error ||
-        complaintRows?.error ||
-        maintenanceRows?.error
+      const firstError = members.error || pending.error || slotRows.error || complaintRows?.error
       if (firstError) {
         setError(firstError.message)
       } else {
-        const collections = (payments.data || []).reduce((sum, row) => sum + Number(row.amount || 0), 0)
-        const outstanding = (openBills.data || []).reduce((sum, row) => sum + remainingBalance(row), 0)
-        setStats({
-          members: members.count || 0,
-          activeConnections: active.count || 0,
-          pending: pending.count || 0,
-          collections,
-          outstanding,
-          openComplaints: complaintRows?.count || 0,
-          activeMaintenance: maintenanceRows?.count || 0,
-        })
-        setRecent(connections.data || [])
+        setHouseholds(members.count || 0)
+        setPendingTaps(pending.count || 0)
         setSlots(slotRows.data || [])
+        setOpenComplaints(complaintRows?.count || 0)
       }
       setLoading(false)
     }
@@ -183,112 +149,110 @@ export function DashboardPage() {
     [feeBills],
   )
 
+  const firstName = (profile?.full_name || 'there').split(' ')[0]
+  const period = periodLabel(Number(feeYear), Number(feeMonth))
+  const feesPath = `/admin/monthly-fees?year=${feeYear}&month=${feeMonth}`
+
   return (
     <div>
-      <PageHeader
-        title="Dashboard"
-        description="Member, connection, collection and operations totals for the Nasirabad water pipeline."
-      />
+      <header className="mb-6">
+        <p className="text-sm font-medium text-brand-700">Nasirabad water office</p>
+        <h1 className="mt-1 text-2xl font-semibold tracking-tight text-brand-950 sm:text-3xl">
+          Hello, {firstName}
+        </h1>
+        <p className="mt-2 max-w-2xl text-base text-slate-600">
+          {isCashier
+            ? 'Tap Fees to take this month’s payment. You do not need the other office pages.'
+            : 'Tap a box to start. This office list is short on purpose, so anyone in the village can use it.'}
+        </p>
+      </header>
 
       {error ? <Alert tone="danger" className="mb-4">{error}</Alert> : null}
 
-      {loading ? <Spinner label="Loading dashboard" className="mb-6" /> : null}
-
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        <StatCard
-          label="Registered members"
-          value={loading ? '—' : String(stats.members)}
-          hint="Household records"
-          icon={UserRound}
-        />
-        <StatCard
-          label="Active connections"
-          value={loading ? '—' : String(stats.activeConnections)}
-          hint="Approved and in service"
-          icon={Droplets}
-        />
-        <StatCard
-          label="Pending applications"
-          value={loading ? '—' : String(stats.pending)}
-          hint="Awaiting committee review"
-          icon={AlertCircle}
-        />
-        <StatCard
-          label="Monthly collections"
-          value={loading ? '—' : formatPkr(stats.collections)}
-          hint="Payments recorded this calendar month"
-          icon={Wallet}
-        />
-        <StatCard
-          label="Outstanding payments"
-          value={loading ? '—' : formatPkr(stats.outstanding)}
-          hint="Unpaid, partial and overdue balances"
-          icon={Wallet}
-        />
-        <StatCard
-          label="Today’s water times"
-          value={loading ? '—' : String(todaysSlots.length)}
-          hint="Active distribution slots for today"
-          icon={CalendarDays}
+      <div className="grid gap-4 sm:grid-cols-2">
+        <ActionCard
+          to={`${feesPath}&status=unpaid`}
+          title="Collect fees"
+          hint={`See who still owes ${period}.`}
+          icon={Receipt}
+          highlight
         />
         {isOps ? (
           <>
-            <StatCard
-              label="Open complaints"
-              value={loading ? '—' : String(stats.openComplaints)}
-              hint="Open and investigating"
+            <ActionCard
+              to="/admin/members"
+              title="Members"
+              hint="Add a household or find a name."
+              icon={UserRound}
+            />
+            <ActionCard
+              to="/admin/connections"
+              title="Water taps"
+              hint={pendingTaps ? `${pendingTaps} waiting for approval` : 'Approve or check a tap.'}
+              icon={MapPin}
+            />
+            <ActionCard
+              to="/admin/complaints"
+              title="Complaints"
+              hint={openComplaints ? `${openComplaints} still open` : 'Read problems from members.'}
               icon={MessageSquareWarning}
             />
-            <StatCard
-              label="Maintenance in hand"
-              value={loading ? '—' : String(stats.activeMaintenance)}
-              hint="Planned and in progress"
-              icon={Wrench}
-            />
           </>
-        ) : null}
-        <StatCard
-          label="Recent activities"
-          value={loading ? '—' : String(recent.length)}
-          hint="Latest connection records"
-          icon={Activity}
-        />
+        ) : (
+          <ActionCard
+            to={`${feesPath}&status=paid`}
+            title="Who already paid"
+            hint={`Open the paid list for ${period}.`}
+            icon={UserRound}
+          />
+        )}
+      </div>
+
+      <div className="mt-6 grid gap-3 sm:grid-cols-3">
+        <Card className="p-4">
+          <p className="text-sm text-slate-500">Households</p>
+          <p className="mt-1 text-2xl font-semibold text-brand-950">{loading ? '—' : households}</p>
+        </Card>
+        <Card className="p-4">
+          <p className="text-sm text-slate-500">Unpaid this month</p>
+          <p className="mt-1 text-2xl font-semibold text-brand-950">
+            {feeLoading ? '—' : feeStats.unpaidMembers}
+          </p>
+        </Card>
+        <Card className="p-4">
+          <p className="text-sm text-slate-500">Collected this month</p>
+          <p className="mt-1 text-2xl font-semibold text-brand-950">
+            {feeLoading ? '—' : formatPkr(feeStats.collected)}
+          </p>
+        </Card>
       </div>
 
       <Card className="mt-6">
-        <MonthlyFeeCards
-          stats={feeStats}
-          year={feeYear}
-          month={feeMonth}
-          loading={feeLoading}
-          showLink
-          onFilter={(status) =>
-            navigate(`/admin/monthly-fees?year=${feeYear}&month=${feeMonth}&status=${status}`)
-          }
-          action={
-            <PeriodPicker
-              idPrefix="dashboardFee"
-              year={feeYear}
-              month={feeMonth}
-              onChange={(next) => {
-                setFeeYear(next.year)
-                setFeeMonth(next.month)
-              }}
-            />
-          }
-        />
-        <div className="mt-6">
+        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <CardHeader
-            title="Unpaid this month"
-            description="Open January stays unpaid even if a later month is collected. Open the full list for search and payment recording."
+            className="mb-0"
+            title={`Who has not paid (${period})`}
+            description="Tap a name in Fees to take the payment. Paying one month never marks another month as paid."
           />
+          <PeriodPicker
+            idPrefix="homeFee"
+            year={feeYear}
+            month={feeMonth}
+            onChange={(next) => {
+              setFeeYear(next.year)
+              setFeeMonth(next.month)
+            }}
+          />
+        </div>
+        {feeLoading ? (
+          <Spinner label="Loading unpaid names" />
+        ) : (
           <Table
             columns={[
               {
                 key: 'member',
-                label: 'Member',
-                render: (row) =>
-                  row.members ? `${row.members.full_name} (${row.members.member_code})` : '—',
+                label: 'Name',
+                render: (row) => row.members?.full_name || '—',
               },
               {
                 key: 'area',
@@ -296,88 +260,54 @@ export function DashboardPage() {
                 render: (row) => feeAreaName(row),
               },
               {
-                key: 'status',
-                label: 'Status',
-                render: (row) => (
-                  <Badge tone={BILL_STATUS_TONES[row.status] || 'neutral'}>
-                    {row.status === 'overdue' ? 'Unpaid (overdue)' : FEE_STATUS_LABELS[row.status]}
-                  </Badge>
-                ),
-              },
-              {
                 key: 'remaining',
-                label: 'Remaining',
+                label: 'Still to pay',
                 render: (row) => formatPkr(remainingBalance(row)),
               },
             ]}
             rows={unpaidPreview}
-            empty={
-              feeLoading
-                ? 'Loading fee records…'
-                : 'No unpaid bills for this month. Generate bills on Billing after the fee policy is saved.'
+            empty={`Everyone billed for ${period} has paid, or this month’s bills are not created yet.`}
+            onRowClick={(row) =>
+              navigate(`/admin/monthly-fees?year=${feeYear}&month=${feeMonth}&member=${row.member_id}`)
             }
           />
-        </div>
+        )}
+        <Link to={feesPath} className="mt-4 inline-block text-sm font-semibold text-brand-800 hover:underline">
+          Open the full Fees list
+        </Link>
       </Card>
 
-      <div className="mt-6 grid gap-4 lg:grid-cols-2">
-        <Card>
-          <CardHeader
-            title="Today’s distribution"
-            description="Active water times published for today, by village area."
-          />
-          <Table
-            columns={[
-              { key: 'area', label: 'Village area', render: (row) => row.areas?.name || '—' },
-              { key: 'weekday', label: 'Day', render: (row) => WEEKDAY_LABELS[row.weekday] },
-              {
-                key: 'timing',
-                label: 'Timing',
-                render: (row) => `${formatTime(row.starts_at)} – ${formatTime(row.ends_at)}`,
-              },
-            ]}
-            rows={todaysSlots}
-            empty="No water times are published for today."
-          />
-        </Card>
-        <Card>
-          <CardHeader
-            title="Recent connection activity"
-            description="Latest applications and approved connections."
-          />
-          <Table
-            columns={[
-              {
-                key: 'connection_code',
-                label: 'Connection',
-                render: (row) => row.connection_code || 'Application',
-              },
-              {
-                key: 'member',
-                label: 'Member',
-                render: (row) =>
-                  row.members ? `${row.members.full_name} (${row.members.member_code})` : '—',
-              },
-              {
-                key: 'area',
-                label: 'Area',
-                render: (row) => row.areas?.name || '—',
-              },
-              {
-                key: 'status',
-                label: 'Status',
-                render: (row) => (
-                  <Badge tone={CONNECTION_STATUS_TONES[row.status] || 'neutral'}>
-                    {CONNECTION_STATUS_LABELS[row.status]}
-                  </Badge>
-                ),
-              },
-            ]}
-            rows={recent}
-            empty="No connection records yet."
-          />
-        </Card>
-      </div>
+      <Card className="mt-6">
+        <CardHeader title="Water today" description="Times published for today, by area." />
+        <Table
+          columns={[
+            { key: 'area', label: 'Area', render: (row) => row.areas?.name || '—' },
+            {
+              key: 'timing',
+              label: 'Time',
+              render: (row) => `${WEEKDAY_LABELS[row.weekday]} · ${formatTime(row.starts_at)} – ${formatTime(row.ends_at)}`,
+            },
+          ]}
+          rows={todaysSlots}
+          empty="No water time is listed for today."
+        />
+        {isOps ? (
+          <div className="mt-4 flex flex-wrap gap-4 text-sm font-semibold">
+            <Link to="/admin/schedules" className="inline-flex items-center gap-1 text-brand-800 hover:underline">
+              <CalendarDays className="size-4" aria-hidden="true" />
+              Change water times
+            </Link>
+            <Link to="/admin/announcements" className="inline-flex items-center gap-1 text-brand-800 hover:underline">
+              <Megaphone className="size-4" aria-hidden="true" />
+              Post a notice
+            </Link>
+            <Link to="/admin/maintenance" className="inline-flex items-center gap-1 text-brand-800 hover:underline">
+              <Wrench className="size-4" aria-hidden="true" />
+              Log a repair
+            </Link>
+          </div>
+        ) : null}
+      </Card>
     </div>
   )
 }

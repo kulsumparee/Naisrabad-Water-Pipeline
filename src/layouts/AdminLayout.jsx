@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { useMemo, useState } from 'react'
+import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { Menu, X } from 'lucide-react'
 import { BrandMark } from '../components/common/BrandMark'
 import { UserMenu } from '../components/common/UserMenu'
@@ -36,19 +36,7 @@ export function AdminLayout() {
   const { profile } = useAuth()
   const [mobileOpen, setMobileOpen] = useState(false)
   const location = useLocation()
-  const navigate = useNavigate()
   const groups = useMemo(() => filterNavGroups(adminNavGroups, profile.role), [profile.role])
-
-  useEffect(() => {
-    const allowed = groups.flatMap((group) => group.items)
-    const isAllowed = allowed.some((item) => {
-      if (item.end) return location.pathname === item.to
-      return location.pathname === item.to || location.pathname.startsWith(`${item.to}/`)
-    })
-    if (!isAllowed) {
-      navigate('/admin', { replace: true })
-    }
-  }, [groups, location.pathname, navigate])
 
   const pageTitle = useMemo(() => {
     const match = groups.flatMap((group) => group.items).find((item) => {
@@ -134,7 +122,7 @@ export function AdminLayout() {
         <main id="main-content" className="px-4 py-6 sm:px-6 lg:px-8">
           {profile.role === ROLES.CASHIER ? (
             <p className="mb-4 rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600">
-              Cashier access is limited to payment collection. CNIC details are never shown.
+              You can collect fees here. Member ID cards (CNIC) stay hidden.
             </p>
           ) : null}
           <Outlet />

@@ -1,11 +1,6 @@
 import {
-  BarChart3,
-  Bell,
-  CalendarCheck,
   CalendarDays,
-  ClipboardList,
   Droplets,
-  FileText,
   Home,
   LayoutDashboard,
   MapPin,
@@ -15,7 +10,6 @@ import {
   Settings,
   UserRound,
   Users,
-  Wallet,
   Wrench,
 } from 'lucide-react'
 import { ROLES } from '../utils/constants'
@@ -26,11 +20,11 @@ const FINANCE = [ROLES.SUPER_ADMIN, ROLES.COMMITTEE, ROLES.CASHIER]
 
 export const adminNavGroups = [
   {
-    label: 'Overview',
+    label: 'Start here',
     items: [
       {
         to: '/admin',
-        label: 'Dashboard',
+        label: 'Home',
         icon: LayoutDashboard,
         end: true,
         roles: FINANCE,
@@ -38,20 +32,8 @@ export const adminNavGroups = [
     ],
   },
   {
-    label: 'Daily work',
+    label: 'Everyday work',
     items: [
-      {
-        to: '/admin/staff',
-        label: 'Staff accounts',
-        icon: Users,
-        roles: STAFF,
-      },
-      {
-        to: '/admin/areas',
-        label: 'Village areas',
-        icon: MapPin,
-        roles: OPS,
-      },
       {
         to: '/admin/members',
         label: 'Members',
@@ -60,38 +42,15 @@ export const adminNavGroups = [
       },
       {
         to: '/admin/connections',
-        label: 'Connections',
+        label: 'Water taps',
         icon: Droplets,
         roles: OPS,
       },
       {
-        to: '/admin/billing',
-        label: 'Billing',
-        icon: FileText,
-        roles: OPS,
-      },
-      {
-        to: '/admin/payments',
-        label: 'Payments',
-        icon: Wallet,
-        roles: FINANCE,
-      },
-      {
         to: '/admin/monthly-fees',
-        label: 'Fee Management',
-        icon: CalendarCheck,
+        label: 'Fees',
+        icon: Receipt,
         roles: FINANCE,
-      },
-    ],
-  },
-  {
-    label: 'Operations',
-    items: [
-      {
-        to: '/admin/schedules',
-        label: 'Water schedules',
-        icon: CalendarDays,
-        roles: OPS,
       },
       {
         to: '/admin/complaints',
@@ -99,44 +58,44 @@ export const adminNavGroups = [
         icon: MessageSquareWarning,
         roles: OPS,
       },
+    ],
+  },
+  {
+    label: 'Village',
+    items: [
+      {
+        to: '/admin/areas',
+        label: 'Areas',
+        icon: MapPin,
+        roles: OPS,
+      },
+      {
+        to: '/admin/schedules',
+        label: 'Water times',
+        icon: CalendarDays,
+        roles: OPS,
+      },
+      {
+        to: '/admin/announcements',
+        label: 'Notices',
+        icon: Megaphone,
+        roles: OPS,
+      },
       {
         to: '/admin/maintenance',
-        label: 'Maintenance',
+        label: 'Repairs',
         icon: Wrench,
         roles: OPS,
       },
     ],
   },
   {
-    label: 'Communication',
+    label: 'Office',
     items: [
       {
-        to: '/admin/announcements',
-        label: 'Announcements',
-        icon: Megaphone,
-        roles: OPS,
-      },
-      {
-        to: '/admin/notifications',
-        label: 'Notifications',
-        icon: Bell,
-        roles: OPS,
-      },
-    ],
-  },
-  {
-    label: 'System',
-    items: [
-      {
-        to: '/admin/reports',
-        label: 'Reports',
-        icon: BarChart3,
-        roles: FINANCE,
-      },
-      {
-        to: '/admin/audit',
-        label: 'Audit logs',
-        icon: ClipboardList,
+        to: '/admin/staff',
+        label: 'Staff',
+        icon: Users,
         roles: STAFF,
       },
       {
@@ -151,21 +110,17 @@ export const adminNavGroups = [
 
 export const memberNavItems = [
   { to: '/member', label: 'Home', icon: Home, end: true },
-  { to: '/member/household', label: 'Household', icon: UserRound },
-  { to: '/member/connections', label: 'Connections', icon: Droplets },
-  { to: '/member/bills', label: 'Bills', icon: FileText },
-  { to: '/member/receipts', label: 'Receipts', icon: Receipt },
-  { to: '/member/schedule', label: 'Schedule', icon: CalendarDays },
-  { to: '/member/announcements', label: 'Announcements', icon: Megaphone },
-  { to: '/member/notifications', label: 'Notifications', icon: Bell },
-  { to: '/member/complaints', label: 'Complaints', icon: MessageSquareWarning },
+  { to: '/member/bills', label: 'My bills', icon: Receipt },
+  { to: '/member/schedule', label: 'Water times', icon: CalendarDays },
+  { to: '/member/announcements', label: 'Notices', icon: Megaphone },
+  { to: '/member/complaints', label: 'Help', icon: MessageSquareWarning },
 ]
 
 export const memberBottomNavItems = [
   { to: '/member', label: 'Home', icon: Home, end: true },
-  { to: '/member/bills', label: 'Bills', icon: FileText },
-  { to: '/member/schedule', label: 'Schedule', icon: CalendarDays },
-  { to: '/member/notifications', label: 'Alerts', icon: Bell },
+  { to: '/member/bills', label: 'Bills', icon: Receipt },
+  { to: '/member/schedule', label: 'Water', icon: CalendarDays },
+  { to: '/member/complaints', label: 'Help', icon: MessageSquareWarning },
 ]
 
 export function filterNavGroups(groups, role) {

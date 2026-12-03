@@ -21,7 +21,6 @@ export function MemberBillsPage() {
   useEffect(() => {
     let mounted = true
     async function load() {
-      await supabase.rpc('refresh_overdue_bills')
       const { data, error: loadError } = await supabase
         .from('bills')
         .select(
@@ -47,8 +46,8 @@ export function MemberBillsPage() {
   return (
     <div>
       <PageHeader
-        title="Your bills"
-        description="Monthly bills for your connections only. Amounts follow the committee’s fee structure at the time each bill was issued."
+        title="My bills"
+        description="What you owe and what you already paid. Only your household is shown."
       />
       {error ? <Alert tone="danger" className="mb-4">{error}</Alert> : null}
       <Card>

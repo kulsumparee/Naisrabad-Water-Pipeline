@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { PageHeader } from '../../components/common/PageHeader'
 import { Alert } from '../../components/ui/Alert'
 import { Card, CardHeader } from '../../components/ui/Card'
@@ -16,24 +17,33 @@ export function SettingsPage() {
   return (
     <div>
       <PageHeader
-        title="System settings"
-        description="Committee-controlled billing rules live here. Receipts always use R-YYYY-000001. No fee amount is stored until someone saves the policy."
+        title="Settings"
+        description="Change the due day here if needed. Everyday fee collection is on Fees, not on this page."
       />
       <Alert tone="info" className="mb-4">
-        Changing the fee structure does not rewrite bills that were already issued.
+        Changing the due day does not change bills that were already created.
       </Alert>
       <BillingPolicyForm />
       <Card className="mt-4">
-        <CardHeader title="Receipt numbering" description="Fixed format for this system." />
+        <CardHeader title="Receipt numbers" description="Fixed format for this office." />
         <p className="text-sm text-slate-700">
-          Each collection or advance issues a receipt number such as <strong>R-2026-000001</strong>.
-          The counter restarts each calendar year. Currency is PKR.
+          Each payment gets a number such as <strong>R-2026-000001</strong>. The counter starts again each year. Money is in PKR.
+        </p>
+      </Card>
+      <Card className="mt-4">
+        <CardHeader title="Staff records" />
+        <p className="text-sm text-slate-700">
+          Who signed in and what they changed is kept in{' '}
+          <Link to="/admin/audit" className="font-semibold text-brand-800 hover:underline">
+            audit logs
+          </Link>
+          .
         </p>
       </Card>
       <Card className="mt-4">
         <CardHeader
           title="Go-live checklist"
-          description="These are production settings, not billing amounts. Confirm them in the Supabase dashboard."
+          description="These are production settings. Confirm them in the Supabase dashboard."
         />
         <ul className="list-disc space-y-2 pl-5 text-sm text-slate-700">
           {checks.map((item) => (

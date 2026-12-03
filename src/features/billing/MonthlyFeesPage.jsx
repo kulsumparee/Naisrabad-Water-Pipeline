@@ -1,6 +1,6 @@
 import { CalendarDays, Download, Search } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
 import { Pagination } from '../../components/common/Pagination'
 import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
@@ -23,6 +23,7 @@ import {
 import { formatDateNumeric, todayIsoDate } from '../../utils/datetime'
 import { formatPkr, periodLabel, remainingBalance, shortPeriodLabel } from '../../utils/money'
 import { formatPakistanMobile } from '../../utils/validation'
+import { BillingPolicyForm } from './BillingPolicyForm'
 import { FeeStatusPill } from './FeeStatusPill'
 import { MemberFeeProfile } from './MemberFeeProfile'
 import { MonthlyFeeCards } from './MonthlyFeeCards'
@@ -75,9 +76,12 @@ export function MonthlyFeesPage() {
   const tableRef = useRef(null)
   const [areaFilter, setAreaFilter] = useState('all')
   const [page, setPage] = useState(1)
-  const [profileMemberId, setProfileMemberId] = useState(null)
+  const [profileMemberId, setProfileMemberId] = useState(searchParams.get('member'))
   const [profileData, setProfileData] = useState({ member: null, bills: [], connections: [] })
   const [profileLoading, setProfileLoading] = useState(false)
+  const [policyReady, setPolicyReady] = useState(true)
+  const [dueDay, setDueDay] = useState(null)
+  const [showPolicy, setShowPolicy] = useState(false)
   const [payBills, setPayBills] = useState([])
   const [selectedBillIds, setSelectedBillIds] = useState([])
   const [amounts, setAmounts] = useState({})
@@ -103,10 +107,52 @@ export function MonthlyFeesPage() {
   }, [load])
 
   useEffect(() => {
+    let mounted = true
+    supabase
+      .from('billing_policies')
+      .select('due_day')
+      .eq('is_active', true)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (!mounted) return
+        setPolicyReady(Boolean(data?.due_day))
+        setDueDay(data?.due_day ?? null)
+        setShowPolicy(!data?.due_day)
+      })
+    return () => {
+      mounted = false
+    }
+  }, [])
+
+  useEffect(() => {
     const next = { year, month }
     if (statusFilter !== 'all') next.status = statusFilter
+    if (profileMemberId) next.member = profileMemberId
     setSearchParams(next, { replace: true })
-  }, [year, month, statusFilter, setSearchParams])
+  }, [year, month, statusFilter, profileMemberId, setSearchParams])
+
+  useEffect(() => {
+    if (!profileMemberId) {
+      setProfileData({ member: null, bills: [], connections: [] })
+      setProfileLoading(false)
+      return undefined
+    }
+    let mounted = true
+    setProfileLoading(true)
+    loadMemberFeeProfile(profileMemberId).then((result) => {
+      if (!mounted) return
+      if (result.error) setError(result.error)
+      setProfileData({
+        member: result.member,
+        bills: result.bills,
+        connections: result.connections,
+      })
+      setProfileLoading(false)
+    })
+    return () => {
+      mounted = false
+    }
+  }, [profileMemberId])
 
   function applyStatusFilter(nextStatus) {
     setStatusFilter((current) => (current === nextStatus ? 'all' : nextStatus))
@@ -124,17 +170,11 @@ export function MonthlyFeesPage() {
       await load()
       const period = periodLabel(Number(year), Number(month))
       if (result.count > 0) {
-        setMessage(
-          `Created ${result.count} unpaid ${period} bill${result.count === 1 ? '' : 's'} on existing active connections. No new connection was added. Click a member and record payment to mark them Paid.`,
-        )
+        setMessage(`Created ${result.count} ${period} bills. Click a name to take payment.`)
       } else if (result.activeConnections === 0) {
-        setError(
-          'No active connections yet. Open Connections and approve or activate the household’s existing tap. Do not add a second connection if they already have one.',
-        )
+        setError('No active water taps yet. Open Water taps and approve the household’s existing tap.')
       } else {
-        setMessage(
-          `${period} bills already exist for every active connection. Search the member, click the row, and record payment. Do not add a new connection.`,
-        )
+        setMessage(`${period} bills are already ready. Click a name to take payment.`)
       }
     } catch (generateErr) {
       setError(generateErr.message)
@@ -184,22 +224,12 @@ export function MonthlyFeesPage() {
     rowNumber: rangeStart + index,
   }))
 
-  async function openProfile(memberId) {
+  function openProfile(memberId) {
     setProfileMemberId(memberId)
-    setProfileLoading(true)
-    const result = await loadMemberFeeProfile(memberId)
-    if (result.error) setError(result.error)
-    setProfileData({
-      member: result.member,
-      bills: result.bills,
-      connections: result.connections,
-    })
-    setProfileLoading(false)
   }
 
   function closeProfile() {
     setProfileMemberId(null)
-    setProfileData({ member: null, bills: [], connections: [] })
   }
 
   function openPay(rows) {
@@ -251,7 +281,14 @@ export function MonthlyFeesPage() {
       }
       setIssued(receipts)
       setPayBills([])
-      if (profileMemberId) await openProfile(profileMemberId)
+      if (profileMemberId) {
+        const refreshed = await loadMemberFeeProfile(profileMemberId)
+        setProfileData({
+          member: refreshed.member,
+          bills: refreshed.bills,
+          connections: refreshed.connections,
+        })
+      }
       await load()
     } catch (payErr) {
       setError(payErr.message)
@@ -334,10 +371,9 @@ export function MonthlyFeesPage() {
             <CalendarDays className="size-6 shrink-0" strokeWidth={1.75} aria-hidden="true" />
           </span>
           <div>
-            <h1 className="text-2xl font-semibold tracking-tight text-brand-950">Fee Management</h1>
+            <h1 className="text-2xl font-semibold tracking-tight text-brand-950">Fees</h1>
             <p className="mt-1 text-sm text-slate-600">
-              Existing active members keep their current connection. Generate the month, then record
-              payment. Click Paid or Unpaid to list those households. CNIC is not shown.
+              Pick the month, then click a name to take PKR 100. Click Paid or Unpaid to see that list.
             </p>
           </div>
         </div>
@@ -354,12 +390,37 @@ export function MonthlyFeesPage() {
             }}
           />
           {isOps ? (
-            <Button onClick={handleGenerate} disabled={generating}>
-              {generating ? 'Generating…' : `Generate ${periodLabel(Number(year), Number(month))} bills`}
+            <Button onClick={handleGenerate} disabled={generating || !policyReady}>
+              {generating ? 'Creating…' : `Create ${periodLabel(Number(year), Number(month))} bills`}
             </Button>
           ) : null}
         </div>
       </div>
+
+      {isOps ? (
+        <div className="mb-4">
+          {policyReady && !showPolicy ? (
+            <p className="text-sm text-slate-600">
+              Monthly fee is PKR 100, due on day {dueDay} of each month.{' '}
+              <button
+                type="button"
+                className="font-semibold text-brand-800 hover:underline"
+                onClick={() => setShowPolicy(true)}
+              >
+                Change due day
+              </button>
+            </p>
+          ) : (
+            <BillingPolicyForm
+              onSaved={(policy) => {
+                setPolicyReady(true)
+                setDueDay(policy?.due_day ?? dueDay)
+                setShowPolicy(false)
+              }}
+            />
+          )}
+        </div>
+      ) : null}
 
       {error ? <Alert tone="danger" className="mb-4">{error}</Alert> : null}
       {message ? <Alert tone="success" className="mb-4">{message}</Alert> : null}
@@ -446,7 +507,7 @@ export function MonthlyFeesPage() {
           disabled={filtered.length === 0}
         >
           <Download className="size-4" />
-          Export Report
+          Download list
         </Button>
       </div>
 
@@ -456,20 +517,10 @@ export function MonthlyFeesPage() {
             <Spinner label="Loading fee records" />
           ) : bills.length === 0 ? (
             <Alert tone="info">
-              No {periodLabel(Number(year), Number(month))} bills yet. This does not add a new
-              connection. Bills are created on each household’s existing active tap.
-              {isOps ? (
-                <>
-                  {' '}
-                  Save the fee policy on{' '}
-                  <Link to="/admin/billing" className="font-medium text-brand-800 underline">
-                    Billing
-                  </Link>{' '}
-                  if needed, then generate this month and record the payment.
-                </>
-              ) : (
-                ' Ask committee staff to generate this month, then record the payment.'
-              )}
+              No {periodLabel(Number(year), Number(month))} bills yet.
+              {isOps
+                ? ' Save the due day above if needed, then create this month’s bills. That does not add a new tap.'
+                : ' Ask committee staff to create this month’s bills, then take the payment.'}
             </Alert>
           ) : (
             <>
@@ -543,8 +594,7 @@ export function MonthlyFeesPage() {
       >
         <form id="monthly-collect-form" className="space-y-4" onSubmit={handleCollect}>
           <p className="text-sm text-slate-600">
-            Select the month or months this money is for. Each selected month is recorded separately
-            and never marks another month as paid.
+            Tick the month this money is for. One month never pays another month.
           </p>
           <div className="space-y-3">
             {payBills.map((bill) => {

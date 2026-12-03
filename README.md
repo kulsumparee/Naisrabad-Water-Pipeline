@@ -47,16 +47,17 @@ Never put the Supabase service-role key in `.env.local` or any frontend file. Ed
 
 Sign in at `https://naisrabad-water-pipeline.vercel.app` with the Super Admin account. Public registration is off.
 
-1. **Staff accounts** — create Committee and Cashier users. They must change the temporary password on first sign-in.
-2. **Village areas** — add the Nasirabad neighbourhoods that water is distributed to.
+The staff menu is short on purpose. Village committee and cashiers start on **Home** and tap large boxes.
+
+1. **Staff** — Super Admin creates Committee and Cashier users. They must change the temporary password on first sign-in.
+2. **Areas** — add the Nasirabad neighbourhoods that water is distributed to.
 3. **Members** — Register member. Required: full name, Pakistani mobile `03XXXXXXXXX`, address. Optional: area, CNIC, portal email. Cashiers cannot register members and never see CNIC.
-4. **Connections** — submit a residential or commercial application, then approve or reject it. Approval assigns the village area and issues `NWP-C-0001`.
-5. **Billing** — Monthly fee is PKR 100 for residential and commercial connections. Super Admin or Committee saves the due day (and optional late fee). No bills can be generated until the due day is saved.
-6. **Fee Management** — staff pick a billing month on the dashboard or Fee Management page to see paid and unpaid households. Click Paid Members or Unpaid Members to list those households. Click a member for that household’s month-by-month history. Recording a payment for January never marks February as paid.
-7. **Payments** — Cashier records collections against a selected bill or records an advance. Receipts use `R-YYYY-000001`.
-8. **Schedules and announcements** — set weekly water times per area, then publish notices. Members see only their area.
-9. **Complaints and maintenance** — members submit `CMP-YYYY-000001` tickets. Committee logs pipeline work as `MNT-YYYY-000001`.
-10. **Reports** — members, connections, collections and outstanding balances from stored bills and payments. CNIC is never included.
+4. **Water taps** — submit a residential or commercial application, then approve or reject it. Approval assigns the village area and issues `NWP-C-0001`.
+5. **Fees** — this is the only money page. Monthly fee is PKR 100. Save the due day if asked, create this month’s bills, then click a name to take payment. Paying January never marks February as paid. Receipts use `R-YYYY-000001`.
+6. **Water times** and **Notices** — set weekly water times per area, then publish notices. Members see only their area.
+7. **Complaints** and **Repairs** — members send `CMP-YYYY-000001` tickets. Committee logs pipeline work as `MNT-YYYY-000001`.
+
+Old addresses for Billing, Payments, Notifications and Reports still open, but they send you to Home or Fees.
 
 ## Phase 1 on a new Supabase project
 
@@ -140,7 +141,7 @@ Uses the existing `bills` table (one row per connection per month). No duplicate
 
 1. Apply `supabase/migrations/20251202_monthly_fee_tracking.sql` so collections can store the payment date.
 2. Run `supabase/migrations/20251202_monthly_fee_tracking.verify.sql`.
-3. Super Admin, Committee and Cashier open **Fee Management** (and the dashboard month selector). Cashiers still never see CNIC.
+3. Super Admin, Committee and Cashier open **Fees** from Home. Cashiers still never see CNIC.
 
 Rollback: `supabase/migrations/20251202_monthly_fee_tracking.rollback.sql`.
 
@@ -172,10 +173,10 @@ Rollback: `supabase/migrations/20251202_monthly_fee_tracking.rollback.sql`.
 
 | Role | Can sign in | Sees |
 | --- | --- | --- |
-| Super Admin | Yes | Staff workspace, staff accounts, audit logs, settings, schedules and announcements |
-| Committee | Yes | Staff workspace without staff/settings/audit; schedules, announcements, complaints, maintenance and reports |
-| Cashier | Yes | Dashboard, Fee Management, payments and finance reports; no CNIC, no complaint/maintenance write |
-| Member | Yes | Own household, connections, bills, receipts, area schedule, announcements, complaints and notifications |
+| Super Admin | Yes | Home, members, water taps, fees, complaints, areas, water times, notices, repairs, staff, settings |
+| Committee | Yes | Same as Super Admin without staff and settings |
+| Cashier | Yes | Home and Fees only; no CNIC |
+| Member | Yes | Home, bills, water times, notices and help (complaints); own household only |
 | Anonymous | Sign-in only | No tables |
 
 ## Project structure

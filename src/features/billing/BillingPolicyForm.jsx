@@ -76,7 +76,7 @@ export function BillingPolicyForm({ onSaved }) {
       })
       if (saveError) throw saveError
       setPolicy(data)
-      setMessage('Billing policy saved. Existing bills keep the amounts they were issued with.')
+      setMessage('Saved. Old bills keep the amounts they already had.')
       onSaved?.(data)
     } catch (saveErr) {
       setError(saveErr.message)
@@ -88,21 +88,20 @@ export function BillingPolicyForm({ onSaved }) {
   return (
     <Card className="mb-4">
       <CardHeader
-        title="Fee structure"
-        description="The monthly water fee is PKR 100 for residential and commercial connections. Set the due day and optional late fee. Bills become overdue on the due date."
+        title="When is the fee due?"
+        description="Every household pays PKR 100 each month. Set the day of the month when that payment is due."
       />
       {error ? <Alert tone="danger" className="mb-4">{error}</Alert> : null}
       {message ? <Alert tone="success" className="mb-4">{message}</Alert> : null}
       {!loading && !ready ? (
         <Alert tone="warning" className="mb-4">
-          Bills cannot be generated until the due day is saved.
+          Save the due day before you create this month’s bills.
         </Alert>
       ) : null}
       {ready ? (
         <p className="mb-4 text-sm text-slate-600">
-          Current policy: monthly fee {formatPkr(MONTHLY_WATER_FEE)} for residential and commercial,
-          due on day {policy.due_day}, late fee {formatPkr(policy.late_fee_amount)}. Overdue from the
-          due date.
+          Monthly fee {formatPkr(MONTHLY_WATER_FEE)}, due on day {policy.due_day}
+          {Number(policy.late_fee_amount) > 0 ? `, late fee ${formatPkr(policy.late_fee_amount)}` : ''}.
         </p>
       ) : null}
       <form className="grid gap-4 md:grid-cols-2" onSubmit={handleSubmit}>
@@ -155,7 +154,7 @@ export function BillingPolicyForm({ onSaved }) {
         </div>
         <div className="md:col-span-2">
           <Button type="submit" disabled={saving || loading}>
-            {saving ? 'Saving…' : 'Save billing policy'}
+            {saving ? 'Saving…' : 'Save due day'}
           </Button>
         </div>
       </form>

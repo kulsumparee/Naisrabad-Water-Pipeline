@@ -26,8 +26,8 @@ export function MonthlyFeeCards({
       {showHeading ? (
         <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h2 className="text-lg font-semibold text-brand-900">Fee Management</h2>
-            <p className="mt-1 text-sm text-slate-600">Track payment status for all members in {period}.</p>
+            <h2 className="text-lg font-semibold text-brand-900">Fees</h2>
+            <p className="mt-1 text-sm text-slate-600">Who paid in {period}.</p>
           </div>
           {action || showLink ? (
             <div className="flex flex-col items-stretch gap-3 sm:items-end">
@@ -37,7 +37,7 @@ export function MonthlyFeeCards({
                   to={`/admin/monthly-fees?year=${year}&month=${month}`}
                   className="text-sm font-medium text-brand-700 hover:text-brand-800"
                 >
-                  Open Fee Management
+                  Open Fees
                 </Link>
               ) : null}
             </div>
@@ -46,7 +46,7 @@ export function MonthlyFeeCards({
       ) : null}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
-          label={`Paid Members (${period})`}
+          label={`Paid (${period})`}
           value={value(String(stats.paidMembers))}
           hint={
             paidPercent == null
@@ -58,7 +58,7 @@ export function MonthlyFeeCards({
           onClick={canFilter ? () => onFilter('paid') : undefined}
         />
         <StatCard
-          label={`Unpaid Members (${period})`}
+          label={`Unpaid (${period})`}
           value={value(String(stats.unpaidMembers))}
           hint={
             unpaidPercent == null
@@ -70,13 +70,13 @@ export function MonthlyFeeCards({
           onClick={canFilter ? () => onFilter('unpaid') : undefined}
         />
         <StatCard
-          label="Total Fees Collected"
+          label="Collected"
           value={value(formatPkr(stats.collected))}
           hint={`Allocated to ${period}`}
           icon={Wallet}
         />
         <StatCard
-          label="Outstanding Fees"
+          label="Still unpaid"
           value={value(formatPkr(stats.outstanding))}
           hint={`Remaining ${period} balances`}
           icon={AlertTriangle}

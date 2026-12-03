@@ -3,7 +3,7 @@ import { AlertTriangle, CheckCircle2, MapPin, Phone, UserRound, X } from 'lucide
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { Spinner } from '../../components/ui/Spinner'
-import { BILL_STATUSES, CONNECTION_CATEGORY_LABELS, CONNECTION_STATUSES, MONTHLY_WATER_FEE } from '../../utils/constants'
+import { BILL_STATUSES, CONNECTION_CATEGORY_LABELS, CONNECTION_STATUSES } from '../../utils/constants'
 import { formatDateNumeric } from '../../utils/datetime'
 import { formatPkr, remainingBalance, shortPeriodLabel } from '../../utils/money'
 import { formatPakistanMobile } from '../../utils/validation'
@@ -18,8 +18,8 @@ function historyRows(month) {
       {
         key: `missing-${month.year}-${month.month}`,
         monthLabel: shortPeriodLabel(month.year, month.month),
-        amountLabel: formatPkr(MONTHLY_WATER_FEE),
-        status: BILL_STATUSES.UNPAID,
+        amountLabel: '—',
+        status: 'none',
         paidOn: '—',
         paid: false,
       },

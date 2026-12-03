@@ -23,9 +23,6 @@ const MemberAnnouncementsPage = lazy(() =>
 const AreasPage = lazy(() =>
   import('../features/areas/AreasPage').then((m) => ({ default: m.AreasPage })),
 )
-const BillingPage = lazy(() =>
-  import('../features/billing/BillingPage').then((m) => ({ default: m.BillingPage })),
-)
 const MonthlyFeesPage = lazy(() =>
   import('../features/billing/MonthlyFeesPage').then((m) => ({ default: m.MonthlyFeesPage })),
 )
@@ -66,17 +63,8 @@ const MemberNotificationsPage = lazy(() =>
     default: m.MemberNotificationsPage,
   })),
 )
-const NotificationsPage = lazy(() =>
-  import('../features/notifications/NotificationsPage').then((m) => ({ default: m.NotificationsPage })),
-)
 const MemberReceiptsPage = lazy(() =>
   import('../features/payments/MemberReceiptsPage').then((m) => ({ default: m.MemberReceiptsPage })),
-)
-const PaymentsPage = lazy(() =>
-  import('../features/payments/PaymentsPage').then((m) => ({ default: m.PaymentsPage })),
-)
-const ReportsPage = lazy(() =>
-  import('../features/reports/ReportsPage').then((m) => ({ default: m.ReportsPage })),
 )
 const MemberSchedulePage = lazy(() =>
   import('../features/schedules/MemberSchedulePage').then((m) => ({ default: m.MemberSchedulePage })),
@@ -153,15 +141,15 @@ export function AppRoutes() {
           <Route path="members" element={<ProtectedRoute roles={ADMIN_OPS}><MembersPage /></ProtectedRoute>} />
           <Route path="areas" element={<ProtectedRoute roles={ADMIN_OPS}><AreasPage /></ProtectedRoute>} />
           <Route path="connections" element={<ProtectedRoute roles={ADMIN_OPS}><ConnectionsPage /></ProtectedRoute>} />
-          <Route path="billing" element={<ProtectedRoute roles={ADMIN_OPS}><BillingPage /></ProtectedRoute>} />
           <Route path="monthly-fees" element={<ProtectedRoute roles={FINANCE}><MonthlyFeesPage /></ProtectedRoute>} />
-          <Route path="payments" element={<ProtectedRoute roles={FINANCE}><PaymentsPage /></ProtectedRoute>} />
+          <Route path="billing" element={<Navigate to="/admin/monthly-fees" replace />} />
+          <Route path="payments" element={<Navigate to="/admin/monthly-fees" replace />} />
           <Route path="schedules" element={<ProtectedRoute roles={ADMIN_OPS}><SchedulesPage /></ProtectedRoute>} />
           <Route path="complaints" element={<ProtectedRoute roles={ADMIN_OPS}><ComplaintsPage /></ProtectedRoute>} />
           <Route path="maintenance" element={<ProtectedRoute roles={ADMIN_OPS}><MaintenancePage /></ProtectedRoute>} />
           <Route path="announcements" element={<ProtectedRoute roles={ADMIN_OPS}><AnnouncementsPage /></ProtectedRoute>} />
-          <Route path="notifications" element={<ProtectedRoute roles={ADMIN_OPS}><NotificationsPage /></ProtectedRoute>} />
-          <Route path="reports" element={<ProtectedRoute roles={FINANCE}><ReportsPage /></ProtectedRoute>} />
+          <Route path="notifications" element={<Navigate to="/admin" replace />} />
+          <Route path="reports" element={<Navigate to="/admin" replace />} />
           <Route
             path="audit"
             element={
