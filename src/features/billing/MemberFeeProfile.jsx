@@ -8,7 +8,7 @@ import { formatDateNumeric } from '../../utils/datetime'
 import { formatPkr, remainingBalance, shortPeriodLabel } from '../../utils/money'
 import { formatPakistanMobile } from '../../utils/validation'
 import { FeeStatusPill } from './FeeStatusPill'
-import { buildPaymentHistory, isOpenBillStatus, latestCollection, memberInitials } from './monthlyFees'
+import { buildPaymentHistory, latestCollection, memberInitials } from './monthlyFees'
 
 const HISTORY_PREVIEW = 5
 
@@ -67,7 +67,6 @@ export function MemberFeeProfile({
   const history = buildPaymentHistory(billList, { throughYear, connections })
   const rows = history.flatMap((group) => group.months.flatMap((month) => historyRows(month)))
   const visibleRows = showAll ? rows : rows.slice(0, HISTORY_PREVIEW)
-  const openBills = billList.filter((bill) => isOpenBillStatus(bill.status))
   const primaryConnection =
     connections.find((row) => row.status === CONNECTION_STATUSES.ACTIVE) ||
     connections[0] ||
@@ -184,9 +183,9 @@ export function MemberFeeProfile({
         </div>
       </div>
 
-      {openBills.length > 0 && onRecord ? (
+      {onRecord ? (
         <div className="shrink-0 border-t border-slate-100 p-4">
-          <Button className="w-full" onClick={() => onRecord(openBills)}>
+          <Button className="w-full" onClick={() => onRecord()}>
             Take payment
           </Button>
         </div>

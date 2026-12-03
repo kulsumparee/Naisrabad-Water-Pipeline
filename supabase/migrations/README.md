@@ -95,3 +95,7 @@ Run `20251202_fix_generate_monthly_bills.sql` after monthly fee tracking. This r
 ## Restrict overdue refresh
 
 Run `20251203_restrict_refresh_overdue_bills.sql` so only staff can apply late fees. Members can no longer run this for the whole village.
+
+## Collect several months at once
+
+Run `20251203_collect_member_months.sql`. Staff pick one month, a few months, or a whole year on Take payment. Missing bills for that household’s active tap are created from the current PKR 100 policy.

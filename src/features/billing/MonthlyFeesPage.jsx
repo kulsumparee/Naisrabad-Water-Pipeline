@@ -6,26 +6,22 @@ import { StatCard } from '../../components/common/StatCard'
 import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
 import { Input } from '../../components/ui/Input'
-import { Label } from '../../components/ui/Label'
-import { Modal } from '../../components/ui/Modal'
 import { Select } from '../../components/ui/Select'
 import { Spinner } from '../../components/ui/Spinner'
 import { Table } from '../../components/ui/Table'
-import { Textarea } from '../../components/ui/Textarea'
 import { useAuth } from '../../context/useAuth'
 import { supabase } from '../../lib/supabase'
 import {
   CONNECTION_CATEGORY_LABELS,
   PAGE_SIZE,
-  PAYMENT_METHOD_LABELS,
-  PAYMENT_METHODS,
   ROLES,
 } from '../../utils/constants'
-import { formatDateNumeric, todayIsoDate } from '../../utils/datetime'
-import { formatPkr, periodLabel, remainingBalance } from '../../utils/money'
+import { formatDateNumeric } from '../../utils/datetime'
+import { formatPkr, periodLabel } from '../../utils/money'
 import { formatPakistanMobile } from '../../utils/validation'
 import { cn } from '../../utils/cn'
 import { BillingPolicyForm } from './BillingPolicyForm'
+import { CollectPaymentModal } from './CollectPaymentModal'
 import { FeeStatusPill } from './FeeStatusPill'
 import { MemberFeeProfile } from './MemberFeeProfile'
 import { MonthlyFeeCards } from './MonthlyFeeCards'
@@ -37,7 +33,6 @@ import {
   feeAreaName,
   generateBillsForPeriod,
   groupOpenBillsByMember,
-  isOpenBillStatus,
   latestCollection,
   loadMemberFeeProfile,
   loadMonthlyFeeBundle,
@@ -45,12 +40,6 @@ import {
   summarizeOverallDues,
   unpaidMonthLabels,
 } from './monthlyFees'
-
-const emptyPayment = {
-  method: PAYMENT_METHODS.CASH,
-  notes: '',
-  collectedOn: todayIsoDate(),
-}
 
 function currentPeriod() {
   const now = new Date()
@@ -106,11 +95,8 @@ export function MonthlyFeesPage() {
   const [policyReady, setPolicyReady] = useState(true)
   const [dueDay, setDueDay] = useState(null)
   const [showPolicy, setShowPolicy] = useState(false)
-  const [payBills, setPayBills] = useState([])
-  const [selectedBillIds, setSelectedBillIds] = useState([])
-  const [amounts, setAmounts] = useState({})
-  const [form, setForm] = useState(emptyPayment)
-  const [saving, setSaving] = useState(false)
+  const [collectMemberId, setCollectMemberId] = useState(null)
+  const [collectPreset, setCollectPreset] = useState([])
   const [issued, setIssued] = useState([])
   const [generating, setGenerating] = useState(false)
   const [message, setMessage] = useState('')
@@ -267,69 +253,28 @@ export function MonthlyFeesPage() {
     setProfileMemberId(null)
   }
 
-  function openPay(rows) {
-    const list = rows.filter((row) => isOpenBillStatus(row.status))
-    setPayBills(list)
-    setSelectedBillIds(list.map((row) => row.id))
-    const nextAmounts = {}
-    list.forEach((row) => {
-      nextAmounts[row.id] = remainingBalance(row).toFixed(2)
-    })
-    setAmounts(nextAmounts)
-    setForm({ ...emptyPayment, collectedOn: todayIsoDate() })
+  function openCollect(memberId, preset = []) {
+    setCollectMemberId(memberId)
+    setCollectPreset(preset)
   }
 
-  function toggleBill(billId) {
-    setSelectedBillIds((current) =>
-      current.includes(billId) ? current.filter((id) => id !== billId) : [...current, billId],
-    )
+  function closeCollect() {
+    setCollectMemberId(null)
+    setCollectPreset([])
   }
 
-  async function handleCollect(event) {
-    event.preventDefault()
-    setError('')
-    if (selectedBillIds.length === 0) {
-      setError('Tick the month this money is for.')
-      return
+  async function handleCollected(result) {
+    setIssued(result.receipts || [])
+    closeCollect()
+    if (profileMemberId) {
+      const refreshed = await loadMemberFeeProfile(profileMemberId)
+      setProfileData({
+        member: refreshed.member,
+        bills: refreshed.bills,
+        connections: refreshed.connections,
+      })
     }
-    if (!form.collectedOn) {
-      setError('Enter the payment date.')
-      return
-    }
-    setSaving(true)
-    const receipts = []
-    try {
-      for (const billId of selectedBillIds) {
-        const amount = Number(amounts[billId])
-        if (!Number.isFinite(amount) || amount <= 0) {
-          throw new Error('Enter an amount greater than zero for each selected month.')
-        }
-        const { data, error: payError } = await supabase.rpc('record_bill_payment', {
-          target_bill: billId,
-          amount,
-          method: form.method,
-          notes: form.notes.trim() || null,
-          collected_on: `${form.collectedOn}T12:00:00.000Z`,
-        })
-        if (payError) throw payError
-        receipts.push(data)
-      }
-      setIssued(receipts)
-      setPayBills([])
-      if (profileMemberId) {
-        const refreshed = await loadMemberFeeProfile(profileMemberId)
-        setProfileData({
-          member: refreshed.member,
-          bills: refreshed.bills,
-          connections: refreshed.connections,
-        })
-      }
-      await load()
-    } catch (payErr) {
-      setError(payErr.message)
-    } finally {
-      setSaving(false)
-    }
+    await load()
   }
 
   const monthColumns = [
@@ -387,20 +332,17 @@ export function MonthlyFeesPage() {
     {
       key: 'pay',
       label: '',
-      render: (row) =>
-        isOpenBillStatus(row.status) ? (
-          <Button
-            size="sm"
-            onClick={(event) => {
-              event.stopPropagation()
-              openPay([row])
-            }}
-          >
-            Take payment
-          </Button>
-        ) : (
-          <span className="text-xs text-slate-500">{latestCollection(row)?.receiptNumber || 'Paid'}</span>
-        ),
+      render: (row) => (
+        <Button
+          size="sm"
+          onClick={(event) => {
+            event.stopPropagation()
+            openCollect(row.member_id, [{ year: row.period_year, month: row.period_month }])
+          }}
+        >
+          Take payment
+        </Button>
+      ),
     },
   ]
 
@@ -451,7 +393,7 @@ export function MonthlyFeesPage() {
           size="sm"
           onClick={(event) => {
             event.stopPropagation()
-            openPay(row.bills)
+            openCollect(row.member_id)
           }}
         >
           Take payment
@@ -473,7 +415,7 @@ export function MonthlyFeesPage() {
           <div>
             <h1 className="text-2xl font-semibold tracking-tight text-brand-950">Fee Management</h1>
             <p className="mt-1 max-w-xl text-sm text-slate-600">
-              All money work lives here. Take this month’s PKR 100, or see who still owes from earlier months.
+              All money work lives here. Take payment, pick the months they are paying, and the total adds up.
             </p>
           </div>
         </div>
@@ -540,7 +482,8 @@ export function MonthlyFeesPage() {
         <Alert tone="success" title="Receipt issued" className="mb-4">
           {issued.map((item) => (
             <p key={item.payment_id || item.receipt_number} className="font-mono">
-              {item.receipt_number} · {formatPkr(item.amount)}
+              {item.receipt_number}
+              {item.year && item.month ? ` · ${item.month}/${item.year}` : ''} · {formatPkr(item.amount)}
             </p>
           ))}
           <Button className="mt-3" variant="outline" size="sm" onClick={() => setIssued([])}>
@@ -728,7 +671,7 @@ export function MonthlyFeesPage() {
                 connections={profileData.connections}
                 throughYear={year}
                 loading={profileLoading}
-                onRecord={openPay}
+                onRecord={() => openCollect(profileMemberId)}
                 onClose={closeProfile}
               />
             </aside>
@@ -736,107 +679,13 @@ export function MonthlyFeesPage() {
         ) : null}
       </div>
 
-      <Modal
-        open={payBills.length > 0}
-        title="Take payment"
-        onClose={() => setPayBills([])}
-        className="max-w-lg"
-        footer={
-          <>
-            <Button variant="outline" onClick={() => setPayBills([])}>
-              Cancel
-            </Button>
-            <Button type="submit" form="monthly-collect-form" disabled={saving}>
-              {saving ? 'Saving…' : 'Issue receipt'}
-            </Button>
-          </>
-        }
-      >
-        <form id="monthly-collect-form" className="space-y-4" onSubmit={handleCollect}>
-          <p className="text-sm text-slate-600">
-            Tick the month this money is for. One month never pays another month.
-          </p>
-          <div className="space-y-3">
-            {payBills.map((bill) => {
-              const checked = selectedBillIds.includes(bill.id)
-              return (
-                <div key={bill.id} className="rounded-lg border border-slate-200 p-3">
-                  <label className="flex items-start gap-3">
-                    <input
-                      type="checkbox"
-                      className="mt-1 size-4"
-                      checked={checked}
-                      onChange={() => toggleBill(bill.id)}
-                    />
-                    <span>
-                      <span className="block font-medium text-brand-950">
-                        {periodLabel(bill.period_year, bill.period_month)}
-                      </span>
-                      <span className="text-sm text-slate-600">
-                        {bill.members?.full_name} ({bill.members?.member_code}) · remaining{' '}
-                        {formatPkr(remainingBalance(bill))}
-                      </span>
-                    </span>
-                  </label>
-                  {checked ? (
-                    <div className="mt-3">
-                      <Label htmlFor={`amount-${bill.id}`}>Amount for this month (PKR)</Label>
-                      <Input
-                        id={`amount-${bill.id}`}
-                        type="number"
-                        min="0.01"
-                        step="0.01"
-                        max={remainingBalance(bill)}
-                        value={amounts[bill.id] || ''}
-                        onChange={(event) =>
-                          setAmounts((current) => ({ ...current, [bill.id]: event.target.value }))
-                        }
-                        required
-                      />
-                    </div>
-                  ) : null}
-                </div>
-              )
-            })}
-          </div>
-          <div>
-            <Label htmlFor="collectDate">Payment date</Label>
-            <Input
-              id="collectDate"
-              type="date"
-              value={form.collectedOn}
-              max={todayIsoDate()}
-              onChange={(event) => setForm((current) => ({ ...current, collectedOn: event.target.value }))}
-              required
-            />
-          </div>
-          <div>
-            <Label htmlFor="collectMethod">How they paid</Label>
-            <Select
-              id="collectMethod"
-              value={form.method}
-              onChange={(event) => setForm((current) => ({ ...current, method: event.target.value }))}
-            >
-              {Object.values(PAYMENT_METHODS).map((method) => (
-                <option key={method} value={method}>
-                  {PAYMENT_METHOD_LABELS[method]}
-                </option>
-              ))}
-            </Select>
-          </div>
-          <div>
-            <Label htmlFor="collectNotes" optional>
-              Notes
-            </Label>
-            <Textarea
-              id="collectNotes"
-              rows={2}
-              value={form.notes}
-              onChange={(event) => setForm((current) => ({ ...current, notes: event.target.value }))}
-            />
-          </div>
-        </form>
-      </Modal>
+      <CollectPaymentModal
+        open={Boolean(collectMemberId)}
+        memberId={collectMemberId}
+        preset={collectPreset}
+        onClose={closeCollect}
+        onCollected={handleCollected}
+      />
     </div>
   )
 }

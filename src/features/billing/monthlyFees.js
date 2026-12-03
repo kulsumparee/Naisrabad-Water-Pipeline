@@ -1,5 +1,5 @@
 import { supabase } from '../../lib/supabase'
-import { BILL_STATUSES } from '../../utils/constants'
+import { BILL_STATUSES, MONTHLY_WATER_FEE } from '../../utils/constants'
 import { remainingBalance } from '../../utils/money'
 
 export const BILL_DETAIL_SELECT = `
@@ -281,6 +281,45 @@ export async function loadMemberFeeProfile(memberId) {
     member: memberRows.data,
     bills: billRows.data || [],
     connections: connectionRows.error ? [] : connectionRows.data || [],
+  }
+}
+
+export function monthKey(year, month) {
+  return `${Number(year)}-${Number(month)}`
+}
+
+export function billForPeriod(bills, year, month) {
+  return (bills || []).find(
+    (bill) => Number(bill.period_year) === Number(year) && Number(bill.period_month) === Number(month),
+  )
+}
+
+export function monthCharge(bill) {
+  if (!bill) return MONTHLY_WATER_FEE
+  if (bill.status === BILL_STATUSES.PAID) return 0
+  return remainingBalance(bill)
+}
+
+export async function collectMemberMonths({
+  memberId,
+  periods,
+  method,
+  notes,
+  collectedOn,
+}) {
+  const { data, error } = await supabase.rpc('collect_member_months', {
+    target_member: memberId,
+    periods,
+    method,
+    notes: notes || null,
+    collected_on: collectedOn ? `${collectedOn}T12:00:00.000Z` : undefined,
+  })
+  if (error) return { error: error.message, total: 0, receipts: [] }
+  return {
+    error: '',
+    total: Number(data?.total || 0),
+    receipts: Array.isArray(data?.receipts) ? data.receipts : [],
+    skipped: Array.isArray(data?.skipped) ? data.skipped : [],
   }
 }
 
