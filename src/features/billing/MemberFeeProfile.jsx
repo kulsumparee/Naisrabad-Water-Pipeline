@@ -187,7 +187,7 @@ export function MemberFeeProfile({
       {openBills.length > 0 && onRecord ? (
         <div className="shrink-0 border-t border-slate-100 p-4">
           <Button className="w-full" onClick={() => onRecord(openBills)}>
-            Record payment
+            Take payment
           </Button>
         </div>
       ) : null}

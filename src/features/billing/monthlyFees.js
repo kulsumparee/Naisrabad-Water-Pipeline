@@ -63,6 +63,71 @@ export function countOpenBillsByMember(openBills) {
   return counts
 }
 
+export function unpaidMonthLabels(bills) {
+  return [...bills]
+    .sort((left, right) => {
+      if (left.period_year !== right.period_year) return left.period_year - right.period_year
+      return left.period_month - right.period_month
+    })
+    .map((bill) => {
+      const date = new Date(bill.period_year, bill.period_month - 1, 1)
+      return date.toLocaleString('en', { month: 'short' })
+    })
+}
+
+export function groupOpenBillsByMember(openBills) {
+  const members = new Map()
+  openBills.forEach((bill) => {
+    const current = members.get(bill.member_id) || {
+      id: bill.member_id,
+      member_id: bill.member_id,
+      members: bill.members,
+      connections: bill.connections,
+      bills: [],
+      remaining: 0,
+    }
+    current.bills.push(bill)
+    current.remaining += remainingBalance(bill)
+    if (!current.members && bill.members) current.members = bill.members
+    if (!current.connections && bill.connections) current.connections = bill.connections
+    members.set(bill.member_id, current)
+  })
+  return [...members.values()].sort((left, right) => right.remaining - left.remaining)
+}
+
+export function summarizeOverallDues(openBills) {
+  const grouped = groupOpenBillsByMember(openBills)
+  return {
+    membersWhoOwe: grouped.length,
+    unpaidMonths: openBills.length,
+    remaining: grouped.reduce((sum, row) => sum + row.remaining, 0),
+  }
+}
+
+export function exportDuesCsv(rows, filename) {
+  const header = ['Member code', 'Name', 'Phone', 'Area', 'Unpaid months', 'Months', 'Still to pay']
+  const lines = [header.join(',')]
+  rows.forEach((row) => {
+    const cells = [
+      row.members?.member_code,
+      row.members?.full_name,
+      row.members?.phone,
+      feeAreaName(row),
+      row.bills.length,
+      unpaidMonthLabels(row.bills).join(' '),
+      row.remaining,
+    ].map((value) => `"${String(value ?? '').replaceAll('"', '""')}"`)
+    lines.push(cells.join(','))
+  })
+  const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8' })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = filename
+  link.click()
+  URL.revokeObjectURL(url)
+}
+
 export function summarizeMonthlyFees(monthBills, openBills, activeMemberIds) {
   const members = new Map()
   monthBills.forEach((bill) => {
@@ -125,8 +190,10 @@ export async function loadMonthlyFeeBundle(year, month) {
       .order('issued_at', { ascending: false }),
     supabase
       .from('bills')
-      .select('id, member_id, status')
-      .in('status', [BILL_STATUSES.UNPAID, BILL_STATUSES.PARTIAL, BILL_STATUSES.OVERDUE]),
+      .select(BILL_DETAIL_SELECT)
+      .in('status', [BILL_STATUSES.UNPAID, BILL_STATUSES.PARTIAL, BILL_STATUSES.OVERDUE])
+      .order('period_year', { ascending: true })
+      .order('period_month', { ascending: true }),
     supabase.from('connections').select('member_id').eq('status', 'active'),
     supabase.from('areas').select('id, name').eq('is_active', true).order('name'),
   ])

@@ -1,7 +1,8 @@
-import { CalendarDays, Download, Search } from 'lucide-react'
+import { AlertTriangle, CalendarDays, Download, Search, Users, Wallet } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Pagination } from '../../components/common/Pagination'
+import { StatCard } from '../../components/common/StatCard'
 import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
 import { Input } from '../../components/ui/Input'
@@ -21,8 +22,9 @@ import {
   ROLES,
 } from '../../utils/constants'
 import { formatDateNumeric, todayIsoDate } from '../../utils/datetime'
-import { formatPkr, periodLabel, remainingBalance, shortPeriodLabel } from '../../utils/money'
+import { formatPkr, periodLabel, remainingBalance } from '../../utils/money'
 import { formatPakistanMobile } from '../../utils/validation'
+import { cn } from '../../utils/cn'
 import { BillingPolicyForm } from './BillingPolicyForm'
 import { FeeStatusPill } from './FeeStatusPill'
 import { MemberFeeProfile } from './MemberFeeProfile'
@@ -30,14 +32,18 @@ import { MonthlyFeeCards } from './MonthlyFeeCards'
 import { PeriodPicker } from './PeriodPicker'
 import {
   countOpenBillsByMember,
+  exportDuesCsv,
   exportMonthlyFeeCsv,
   feeAreaName,
   generateBillsForPeriod,
+  groupOpenBillsByMember,
   isOpenBillStatus,
   latestCollection,
   loadMemberFeeProfile,
   loadMonthlyFeeBundle,
   summarizeMonthlyFees,
+  summarizeOverallDues,
+  unpaidMonthLabels,
 } from './monthlyFees'
 
 const emptyPayment = {
@@ -52,10 +58,27 @@ function currentPeriod() {
 }
 
 function statusFromSearch(value) {
-  if (value === 'paid' || value === 'unpaid' || value === 'partial' || value === 'multiple') {
-    return value
-  }
+  if (value === 'paid' || value === 'unpaid' || value === 'partial') return value
   return 'all'
+}
+
+function viewFromSearch(value) {
+  return value === 'dues' ? 'dues' : 'month'
+}
+
+function matchesQuery(row, needle) {
+  if (!needle) return true
+  const haystack = [
+    row.members?.full_name,
+    row.members?.member_code,
+    row.members?.phone,
+    row.connections?.connection_code,
+    feeAreaName(row),
+  ]
+    .filter(Boolean)
+    .join(' ')
+    .toLowerCase()
+  return haystack.includes(needle)
 }
 
 export function MonthlyFeesPage() {
@@ -65,6 +88,7 @@ export function MonthlyFeesPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const [year, setYear] = useState(searchParams.get('year') || initial.year)
   const [month, setMonth] = useState(searchParams.get('month') || initial.month)
+  const [view, setView] = useState(viewFromSearch(searchParams.get('view')))
   const [bills, setBills] = useState([])
   const [openBills, setOpenBills] = useState([])
   const [activeMemberIds, setActiveMemberIds] = useState(new Set())
@@ -125,11 +149,11 @@ export function MonthlyFeesPage() {
   }, [])
 
   useEffect(() => {
-    const next = { year, month }
-    if (statusFilter !== 'all') next.status = statusFilter
+    const next = { year, month, view }
+    if (view === 'month' && statusFilter !== 'all') next.status = statusFilter
     if (profileMemberId) next.member = profileMemberId
     setSearchParams(next, { replace: true })
-  }, [year, month, statusFilter, profileMemberId, setSearchParams])
+  }, [year, month, view, statusFilter, profileMemberId, setSearchParams])
 
   useEffect(() => {
     if (!profileMemberId) {
@@ -154,7 +178,15 @@ export function MonthlyFeesPage() {
     }
   }, [profileMemberId])
 
+  function changeView(nextView) {
+    setView(nextView)
+    setPage(1)
+    setMessage('')
+    tableRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+
   function applyStatusFilter(nextStatus) {
+    setView('month')
     setStatusFilter((current) => (current === nextStatus ? 'all' : nextStatus))
     setPage(1)
     tableRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
@@ -169,12 +201,13 @@ export function MonthlyFeesPage() {
       if (result.error) throw new Error(result.error)
       await load()
       const period = periodLabel(Number(year), Number(month))
+      setView('month')
       if (result.count > 0) {
-        setMessage(`Created ${result.count} ${period} bills. Click a name to take payment.`)
+        setMessage(`Created ${result.count} ${period} bills. Tap Take payment on a name.`)
       } else if (result.activeConnections === 0) {
         setError('No active water taps yet. Open Water taps and approve the household’s existing tap.')
       } else {
-        setMessage(`${period} bills are already ready. Click a name to take payment.`)
+        setMessage(`${period} bills are already ready. Tap Take payment on a name.`)
       }
     } catch (generateErr) {
       setError(generateErr.message)
@@ -188,8 +221,10 @@ export function MonthlyFeesPage() {
     () => summarizeMonthlyFees(bills, openBills, activeMemberIds),
     [bills, openBills, activeMemberIds],
   )
+  const duesRows = useMemo(() => groupOpenBillsByMember(openBills), [openBills])
+  const duesStats = useMemo(() => summarizeOverallDues(openBills), [openBills])
 
-  const filtered = useMemo(() => {
+  const monthFiltered = useMemo(() => {
     const needle = query.trim().toLowerCase()
     return bills.filter((row) => {
       if (areaFilter !== 'all') {
@@ -199,27 +234,27 @@ export function MonthlyFeesPage() {
       if (statusFilter === 'paid' && row.status !== 'paid') return false
       if (statusFilter === 'unpaid' && row.status !== 'unpaid' && row.status !== 'overdue') return false
       if (statusFilter === 'partial' && row.status !== 'partial') return false
-      if (statusFilter === 'multiple' && (openCounts.get(row.member_id) || 0) < 2) return false
-      if (!needle) return true
-      const haystack = [
-        row.members?.full_name,
-        row.members?.member_code,
-        row.members?.phone,
-        row.connections?.connection_code,
-        feeAreaName(row),
-      ]
-        .filter(Boolean)
-        .join(' ')
-        .toLowerCase()
-      return haystack.includes(needle)
+      return matchesQuery(row, needle)
     })
-  }, [bills, query, statusFilter, areaFilter, openCounts])
+  }, [bills, query, statusFilter, areaFilter])
 
-  const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
+  const duesFiltered = useMemo(() => {
+    const needle = query.trim().toLowerCase()
+    return duesRows.filter((row) => {
+      if (areaFilter !== 'all') {
+        const areaId = row.connections?.area_id || row.members?.area_id
+        if (areaId !== areaFilter) return false
+      }
+      return matchesQuery(row, needle)
+    })
+  }, [duesRows, query, areaFilter])
+
+  const activeRows = view === 'dues' ? duesFiltered : monthFiltered
+  const pageCount = Math.max(1, Math.ceil(activeRows.length / PAGE_SIZE))
   const currentPage = Math.min(page, pageCount)
-  const rangeStart = filtered.length === 0 ? 0 : (currentPage - 1) * PAGE_SIZE + 1
-  const rangeEnd = Math.min(currentPage * PAGE_SIZE, filtered.length)
-  const paged = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE).map((row, index) => ({
+  const rangeStart = activeRows.length === 0 ? 0 : (currentPage - 1) * PAGE_SIZE + 1
+  const rangeEnd = Math.min(currentPage * PAGE_SIZE, activeRows.length)
+  const paged = activeRows.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE).map((row, index) => ({
     ...row,
     rowNumber: rangeStart + index,
   }))
@@ -235,7 +270,7 @@ export function MonthlyFeesPage() {
   function openPay(rows) {
     const list = rows.filter((row) => isOpenBillStatus(row.status))
     setPayBills(list)
-    setSelectedBillIds(list.length === 1 ? [list[0].id] : [])
+    setSelectedBillIds(list.map((row) => row.id))
     const nextAmounts = {}
     list.forEach((row) => {
       nextAmounts[row.id] = remainingBalance(row).toFixed(2)
@@ -254,7 +289,7 @@ export function MonthlyFeesPage() {
     event.preventDefault()
     setError('')
     if (selectedBillIds.length === 0) {
-      setError('Select the billing month or months this payment is for.')
+      setError('Tick the month this money is for.')
       return
     }
     if (!form.collectedOn) {
@@ -297,17 +332,17 @@ export function MonthlyFeesPage() {
     }
   }
 
-  const columns = [
+  const monthColumns = [
     { key: 'rowNumber', label: '#' },
-    {
-      key: 'member_code',
-      label: 'Member Code',
-      render: (row) => row.members?.member_code || '—',
-    },
     {
       key: 'name',
       label: 'Name',
-      render: (row) => row.members?.full_name || '—',
+      render: (row) => (
+        <span>
+          <span className="block font-medium">{row.members?.full_name || '—'}</span>
+          <span className="text-xs text-slate-500">{row.members?.member_code || ''}</span>
+        </span>
+      ),
     },
     {
       key: 'phone',
@@ -325,13 +360,8 @@ export function MonthlyFeesPage() {
       render: (row) => CONNECTION_CATEGORY_LABELS[row.category] || '—',
     },
     {
-      key: 'period',
-      label: 'Billing Month',
-      render: (row) => shortPeriodLabel(row.period_year, row.period_month),
-    },
-    {
       key: 'fee',
-      label: 'Amount',
+      label: 'This month',
       render: (row) => formatPkr(Number(row.amount_due) + Number(row.late_fee || 0)),
     },
     {
@@ -348,20 +378,90 @@ export function MonthlyFeesPage() {
     },
     {
       key: 'date',
-      label: 'Payment Date',
+      label: 'Paid on',
       render: (row) => {
         const latest = latestCollection(row)
         return latest ? formatDateNumeric(latest.collectedAt) : '—'
       },
     },
     {
-      key: 'receipt',
-      label: 'Receipt #',
-      render: (row) => latestCollection(row)?.receiptNumber || '—',
+      key: 'pay',
+      label: '',
+      render: (row) =>
+        isOpenBillStatus(row.status) ? (
+          <Button
+            size="sm"
+            onClick={(event) => {
+              event.stopPropagation()
+              openPay([row])
+            }}
+          >
+            Take payment
+          </Button>
+        ) : (
+          <span className="text-xs text-slate-500">{latestCollection(row)?.receiptNumber || 'Paid'}</span>
+        ),
+    },
+  ]
+
+  const duesColumns = [
+    { key: 'rowNumber', label: '#' },
+    {
+      key: 'name',
+      label: 'Name',
+      render: (row) => (
+        <span>
+          <span className="block font-medium">{row.members?.full_name || '—'}</span>
+          <span className="text-xs text-slate-500">{row.members?.member_code || ''}</span>
+        </span>
+      ),
+    },
+    {
+      key: 'phone',
+      label: 'Phone',
+      render: (row) => (row.members?.phone ? formatPakistanMobile(row.members.phone) : '—'),
+    },
+    {
+      key: 'area',
+      label: 'Area',
+      render: (row) => feeAreaName(row),
+    },
+    {
+      key: 'months',
+      label: 'Unpaid months',
+      render: (row) => (
+        <span>
+          <span className="font-medium">{row.bills.length}</span>
+          <span className="mt-0.5 block max-w-48 truncate text-xs text-slate-500">
+            {unpaidMonthLabels(row.bills).join(', ')}
+          </span>
+        </span>
+      ),
+    },
+    {
+      key: 'remaining',
+      label: 'Still to pay',
+      render: (row) => formatPkr(row.remaining),
+    },
+    {
+      key: 'pay',
+      label: '',
+      render: (row) => (
+        <Button
+          size="sm"
+          onClick={(event) => {
+            event.stopPropagation()
+            openPay(row.bills)
+          }}
+        >
+          Take payment
+        </Button>
+      ),
     },
   ]
 
   const panelOpen = Boolean(profileMemberId)
+  const period = periodLabel(Number(year), Number(month))
 
   return (
     <div>
@@ -371,29 +471,41 @@ export function MonthlyFeesPage() {
             <CalendarDays className="size-6 shrink-0" strokeWidth={1.75} aria-hidden="true" />
           </span>
           <div>
-            <h1 className="text-2xl font-semibold tracking-tight text-brand-950">Fees</h1>
-            <p className="mt-1 text-sm text-slate-600">
-              Pick the month, then click a name to take PKR 100. Click Paid or Unpaid to see that list.
+            <h1 className="text-2xl font-semibold tracking-tight text-brand-950">Fee Management</h1>
+            <p className="mt-1 max-w-xl text-sm text-slate-600">
+              All money work lives here. Take this month’s PKR 100, or see who still owes from earlier months.
             </p>
           </div>
         </div>
-        <div className="flex w-full flex-col gap-3 sm:w-auto sm:items-end">
-          <PeriodPicker
-            idPrefix="fee"
-            year={year}
-            month={month}
-            onChange={(next) => {
-              setYear(next.year)
-              setMonth(next.month)
-              setPage(1)
-              setMessage('')
-            }}
-          />
-          {isOps ? (
-            <Button onClick={handleGenerate} disabled={generating || !policyReady}>
-              {generating ? 'Creating…' : `Create ${periodLabel(Number(year), Number(month))} bills`}
-            </Button>
-          ) : null}
+        <div
+          className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-1"
+          role="tablist"
+          aria-label="Fee lists"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={view === 'month'}
+            className={cn(
+              'min-h-11 rounded-lg px-4 text-sm font-semibold',
+              view === 'month' ? 'bg-white text-brand-900 shadow-sm' : 'text-slate-600 hover:text-brand-900',
+            )}
+            onClick={() => changeView('month')}
+          >
+            This month
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={view === 'dues'}
+            className={cn(
+              'min-h-11 rounded-lg px-4 text-sm font-semibold',
+              view === 'dues' ? 'bg-white text-brand-900 shadow-sm' : 'text-slate-600 hover:text-brand-900',
+            )}
+            onClick={() => changeView('dues')}
+          >
+            All dues
+          </button>
         </div>
       </div>
 
@@ -437,15 +549,58 @@ export function MonthlyFeesPage() {
         </Alert>
       ) : null}
 
-      <MonthlyFeeCards
-        stats={stats}
-        year={year}
-        month={month}
-        loading={loading}
-        showHeading={false}
-        statusFilter={statusFilter}
-        onFilter={applyStatusFilter}
-      />
+      {view === 'month' ? (
+        <>
+          <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <PeriodPicker
+              idPrefix="fee"
+              year={year}
+              month={month}
+              onChange={(next) => {
+                setYear(next.year)
+                setMonth(next.month)
+                setPage(1)
+                setMessage('')
+              }}
+            />
+            {isOps ? (
+              <Button onClick={handleGenerate} disabled={generating || !policyReady}>
+                {generating ? 'Creating…' : `Create ${period} bills`}
+              </Button>
+            ) : null}
+          </div>
+          <MonthlyFeeCards
+            stats={stats}
+            year={year}
+            month={month}
+            loading={loading}
+            showHeading={false}
+            statusFilter={statusFilter}
+            onFilter={applyStatusFilter}
+          />
+        </>
+      ) : (
+        <div className="grid gap-4 sm:grid-cols-3">
+          <StatCard
+            label="Members who still owe"
+            value={loading ? '—' : String(duesStats.membersWhoOwe)}
+            hint="Any unpaid month, not only this one"
+            icon={Users}
+          />
+          <StatCard
+            label="Unpaid months"
+            value={loading ? '—' : String(duesStats.unpaidMonths)}
+            hint="Bills still open"
+            icon={AlertTriangle}
+          />
+          <StatCard
+            label="Total still to pay"
+            value={loading ? '—' : formatPkr(duesStats.remaining)}
+            hint="All members, all months"
+            icon={Wallet}
+          />
+        </div>
+      )}
 
       <div className="mt-5 flex flex-col gap-3 lg:flex-row lg:items-center">
         <div className="relative min-w-0 flex-1">
@@ -458,7 +613,7 @@ export function MonthlyFeesPage() {
               setQuery(event.target.value)
               setPage(1)
             }}
-            placeholder="Search members…"
+            placeholder="Search a name, phone or member code…"
             aria-label="Search members"
           />
         </div>
@@ -472,39 +627,39 @@ export function MonthlyFeesPage() {
           }}
           aria-label="Filter by area"
         >
-          <option value="all">All Areas</option>
+          <option value="all">All areas</option>
           {areas.map((area) => (
             <option key={area.id} value={area.id}>
               {area.name}
             </option>
           ))}
         </Select>
-        <Select
-          id="feeStatus"
-          className="lg:w-48"
-          value={statusFilter}
-          onChange={(event) => {
-            setStatusFilter(event.target.value)
-            setPage(1)
-          }}
-          aria-label="Filter by payment status"
-        >
-          <option value="all">All Status</option>
-          <option value="paid">Paid</option>
-          <option value="unpaid">Unpaid</option>
-          <option value="partial">Partially Paid</option>
-          <option value="multiple">Multiple unpaid months</option>
-        </Select>
+        {view === 'month' ? (
+          <Select
+            id="feeStatus"
+            className="lg:w-44"
+            value={statusFilter}
+            onChange={(event) => {
+              setStatusFilter(event.target.value)
+              setPage(1)
+            }}
+            aria-label="Filter by payment status"
+          >
+            <option value="all">All</option>
+            <option value="paid">Paid</option>
+            <option value="unpaid">Unpaid</option>
+            <option value="partial">Part paid</option>
+          </Select>
+        ) : null}
         <Button
           variant="outline"
           className="shrink-0"
           onClick={() =>
-            exportMonthlyFeeCsv(
-              filtered,
-              `fees-${year}-${String(month).padStart(2, '0')}.csv`,
-            )
+            view === 'dues'
+              ? exportDuesCsv(duesFiltered, 'fee-dues.csv')
+              : exportMonthlyFeeCsv(monthFiltered, `fees-${year}-${String(month).padStart(2, '0')}.csv`)
           }
-          disabled={filtered.length === 0}
+          disabled={activeRows.length === 0}
         >
           <Download className="size-4" />
           Download list
@@ -514,38 +669,43 @@ export function MonthlyFeesPage() {
       <div className={`mt-5 ${panelOpen ? 'xl:grid xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start xl:gap-4' : ''}`}>
         <div ref={tableRef} className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
           {loading ? (
-            <Spinner label="Loading fee records" />
-          ) : bills.length === 0 ? (
+            <Spinner label="Loading fees" />
+          ) : view === 'month' && bills.length === 0 ? (
             <Alert tone="info">
-              No {periodLabel(Number(year), Number(month))} bills yet.
+              No {period} bills yet.
               {isOps
-                ? ' Save the due day above if needed, then create this month’s bills. That does not add a new tap.'
-                : ' Ask committee staff to create this month’s bills, then take the payment.'}
+                ? ' Save the due day if needed, then create this month’s bills.'
+                : ' Ask committee staff to create this month’s bills, then take the payment.'}{' '}
+              Older unpaid months are still on All dues.
             </Alert>
           ) : (
             <>
               <p className="mb-3 text-sm font-medium text-brand-900">
-                {statusFilter === 'paid'
-                  ? `Paid members in ${periodLabel(Number(year), Number(month))}`
-                  : statusFilter === 'unpaid'
-                    ? `Unpaid members in ${periodLabel(Number(year), Number(month))}`
-                    : statusFilter === 'partial'
-                      ? `Partially paid members in ${periodLabel(Number(year), Number(month))}`
-                      : statusFilter === 'multiple'
-                        ? 'Members with more than one unpaid month'
-                        : `All billed members in ${periodLabel(Number(year), Number(month))}`}
+                {view === 'dues'
+                  ? 'Everyone who still owes, any month'
+                  : statusFilter === 'paid'
+                    ? `Paid in ${period}`
+                    : statusFilter === 'unpaid'
+                      ? `Unpaid in ${period}`
+                      : statusFilter === 'partial'
+                        ? `Part paid in ${period}`
+                        : `Everyone billed in ${period}`}
               </p>
               <Table
                 className="border-0"
-                columns={columns}
+                columns={view === 'dues' ? duesColumns : monthColumns}
                 rows={paged}
-                empty="No members match these filters."
+                empty={
+                  view === 'dues'
+                    ? 'Nobody has an unpaid bill. If this month is missing, open This month and create the bills.'
+                    : 'No members match these filters. Try All dues if they owe an older month.'
+                }
                 onRowClick={(row) => openProfile(row.member_id)}
                 isRowSelected={(row) => row.member_id === profileMemberId}
               />
               <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <p className="text-sm text-slate-600">
-                  Showing {rangeStart}–{rangeEnd} of {filtered.length} members
+                  Showing {rangeStart}–{rangeEnd} of {activeRows.length} members
                 </p>
                 <Pagination page={currentPage} pageCount={pageCount} onPageChange={setPage} className="mt-0 justify-end" />
               </div>
@@ -578,7 +738,7 @@ export function MonthlyFeesPage() {
 
       <Modal
         open={payBills.length > 0}
-        title="Record payment"
+        title="Take payment"
         onClose={() => setPayBills([])}
         className="max-w-lg"
         footer={
@@ -651,7 +811,7 @@ export function MonthlyFeesPage() {
             />
           </div>
           <div>
-            <Label htmlFor="collectMethod">Payment method</Label>
+            <Label htmlFor="collectMethod">How they paid</Label>
             <Select
               id="collectMethod"
               value={form.method}

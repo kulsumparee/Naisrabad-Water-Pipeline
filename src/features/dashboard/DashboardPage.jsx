@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
+  AlertTriangle,
   CalendarDays,
   MapPin,
   Megaphone,
@@ -162,7 +163,7 @@ export function DashboardPage() {
         </h1>
         <p className="mt-2 max-w-2xl text-base text-slate-600">
           {isCashier
-            ? 'Tap Fees to take this month’s payment. You do not need the other office pages.'
+            ? 'Fee Management is your daily page. Collect this month, or open All dues.'
             : 'Tap a box to start. This office list is short on purpose, so anyone in the village can use it.'}
         </p>
       </header>
@@ -171,11 +172,17 @@ export function DashboardPage() {
 
       <div className="grid gap-4 sm:grid-cols-2">
         <ActionCard
-          to={`${feesPath}&status=unpaid`}
-          title="Collect fees"
-          hint={`See who still owes ${period}.`}
+          to={`${feesPath}&view=month&status=unpaid`}
+          title="Collect this month"
+          hint={`Take PKR 100 for ${period}.`}
           icon={Receipt}
           highlight
+        />
+        <ActionCard
+          to="/admin/monthly-fees?view=dues"
+          title="All dues"
+          hint="Everyone who still owes, from any month."
+          icon={AlertTriangle}
         />
         {isOps ? (
           <>
@@ -198,14 +205,7 @@ export function DashboardPage() {
               icon={MessageSquareWarning}
             />
           </>
-        ) : (
-          <ActionCard
-            to={`${feesPath}&status=paid`}
-            title="Who already paid"
-            hint={`Open the paid list for ${period}.`}
-            icon={UserRound}
-          />
-        )}
+        ) : null}
       </div>
 
       <div className="mt-6 grid gap-3 sm:grid-cols-3">
@@ -272,9 +272,14 @@ export function DashboardPage() {
             }
           />
         )}
-        <Link to={feesPath} className="mt-4 inline-block text-sm font-semibold text-brand-800 hover:underline">
-          Open the full Fees list
-        </Link>
+        <div className="mt-4 flex flex-wrap gap-4 text-sm font-semibold">
+          <Link to={`${feesPath}&view=month`} className="text-brand-800 hover:underline">
+            Open this month
+          </Link>
+          <Link to="/admin/monthly-fees?view=dues" className="text-brand-800 hover:underline">
+            Open all dues
+          </Link>
+        </div>
       </Card>
 
       <Card className="mt-6">

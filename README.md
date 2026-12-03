@@ -53,7 +53,7 @@ The staff menu is short on purpose. Village committee and cashiers start on **Ho
 2. **Areas** — add the Nasirabad neighbourhoods that water is distributed to.
 3. **Members** — Register member. Required: full name, Pakistani mobile `03XXXXXXXXX`, address. Optional: area, CNIC, portal email. Cashiers cannot register members and never see CNIC.
 4. **Water taps** — submit a residential or commercial application, then approve or reject it. Approval assigns the village area and issues `NWP-C-0001`.
-5. **Fees** — this is the only money page. Monthly fee is PKR 100. Save the due day if asked, create this month’s bills, then click a name to take payment. Paying January never marks February as paid. Receipts use `R-YYYY-000001`.
+5. **Fee Management** — this is the only money page. **This month** is for today’s PKR 100 collection. **All dues** lists every member who still owes from any month. Tap **Take payment** on a name. Paying January never marks February as paid. Receipts use `R-YYYY-000001`.
 6. **Water times** and **Notices** — set weekly water times per area, then publish notices. Members see only their area.
 7. **Complaints** and **Repairs** — members send `CMP-YYYY-000001` tickets. Committee logs pipeline work as `MNT-YYYY-000001`.
 
@@ -175,7 +175,7 @@ Rollback: `supabase/migrations/20251202_monthly_fee_tracking.rollback.sql`.
 | --- | --- | --- |
 | Super Admin | Yes | Home, members, water taps, fees, complaints, areas, water times, notices, repairs, staff, settings |
 | Committee | Yes | Same as Super Admin without staff and settings |
-| Cashier | Yes | Home and Fees only; no CNIC |
+| Cashier | Yes | Home and Fee Management only; no CNIC |
 | Member | Yes | Home, bills, water times, notices and help (complaints); own household only |
 | Anonymous | Sign-in only | No tables |
 
