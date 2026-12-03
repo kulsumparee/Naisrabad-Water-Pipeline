@@ -57,6 +57,7 @@ export function FeeReceiptPrint({ member, lines = [], total = 0, receipts = [], 
           <span>{formatPkr(total)}</span>
         </p>
         <p className="mt-2 text-center text-[9px] text-slate-600">Thank you</p>
+        <p className="mt-1 text-center text-[8px] text-slate-500">Developed By Kulsum Paree</p>
       </div>
     </section>
   )
