@@ -3,13 +3,17 @@ import { Link, useNavigate } from 'react-router-dom'
 import {
   AlertTriangle,
   CalendarDays,
+  CircleAlert,
   MapPin,
   Megaphone,
   MessageSquareWarning,
   Receipt,
   UserRound,
+  Users,
+  Wallet,
   Wrench,
 } from 'lucide-react'
+import { StatCard } from '../../components/common/StatCard'
 import { Alert } from '../../components/ui/Alert'
 import { Card, CardHeader } from '../../components/ui/Card'
 import { Spinner } from '../../components/ui/Spinner'
@@ -32,33 +36,6 @@ const JS_WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'fr
 function currentPeriod() {
   const now = new Date()
   return { year: String(now.getFullYear()), month: String(now.getMonth() + 1) }
-}
-
-function ActionCard({ to, title, hint, icon: Icon, highlight = false }) {
-  return (
-    <Link
-      to={to}
-      className={`flex min-h-28 items-start gap-4 rounded-2xl border p-5 shadow-sm transition-colors ${
-        highlight
-          ? 'border-brand-700 bg-brand-700 text-white hover:bg-brand-800'
-          : 'border-slate-200 bg-white hover:border-brand-300 hover:bg-brand-50/60'
-      }`}
-    >
-      <span
-        className={`inline-flex size-12 shrink-0 items-center justify-center rounded-xl ${
-          highlight ? 'bg-white/15 text-white' : 'bg-brand-50 text-brand-700'
-        }`}
-      >
-        <Icon className="size-6" aria-hidden="true" />
-      </span>
-      <span>
-        <span className={`block text-lg font-semibold ${highlight ? 'text-white' : 'text-brand-950'}`}>
-          {title}
-        </span>
-        <span className={`mt-1 block text-sm ${highlight ? 'text-brand-100' : 'text-slate-600'}`}>{hint}</span>
-      </span>
-    </Link>
-  )
 }
 
 export function DashboardPage() {
@@ -171,36 +148,36 @@ export function DashboardPage() {
       {error ? <Alert tone="danger" className="mb-4">{error}</Alert> : null}
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <ActionCard
+        <StatCard
           to={`${feesPath}&view=month&status=unpaid`}
-          title="Collect this month"
+          value="Collect this month"
           hint={`Take PKR 100 for ${period}.`}
           icon={Receipt}
-          highlight
+          active
         />
-        <ActionCard
+        <StatCard
           to="/admin/monthly-fees?view=dues"
-          title="All dues"
+          value="All dues"
           hint="Everyone who still owes, from any month."
           icon={AlertTriangle}
         />
         {isOps ? (
           <>
-            <ActionCard
+            <StatCard
               to="/admin/members"
-              title="Members"
+              value="Members"
               hint="Add a household or find a name."
               icon={UserRound}
             />
-            <ActionCard
+            <StatCard
               to="/admin/connections"
-              title="Water taps"
+              value="Water taps"
               hint={pendingTaps ? `${pendingTaps} waiting for approval` : 'Approve or check a tap.'}
               icon={MapPin}
             />
-            <ActionCard
+            <StatCard
               to="/admin/complaints"
-              title="Complaints"
+              value="Complaints"
               hint={openComplaints ? `${openComplaints} still open` : 'Read problems from members.'}
               icon={MessageSquareWarning}
             />
@@ -208,23 +185,28 @@ export function DashboardPage() {
         ) : null}
       </div>
 
-      <div className="mt-6 grid gap-3 sm:grid-cols-3">
-        <Card className="p-4">
-          <p className="text-sm text-slate-500">Households</p>
-          <p className="mt-1 text-2xl font-semibold text-brand-950">{loading ? '—' : households}</p>
-        </Card>
-        <Card className="p-4">
-          <p className="text-sm text-slate-500">Unpaid this month</p>
-          <p className="mt-1 text-2xl font-semibold text-brand-950">
-            {feeLoading ? '—' : feeStats.unpaidMembers}
-          </p>
-        </Card>
-        <Card className="p-4">
-          <p className="text-sm text-slate-500">Collected this month</p>
-          <p className="mt-1 text-2xl font-semibold text-brand-950">
-            {feeLoading ? '—' : formatPkr(feeStats.collected)}
-          </p>
-        </Card>
+      <div className="mt-6 grid gap-4 sm:grid-cols-3">
+        <StatCard
+          to="/admin/members"
+          label="Households"
+          value={loading ? '—' : String(households)}
+          hint="Active members"
+          icon={Users}
+        />
+        <StatCard
+          to={`${feesPath}&view=month&status=unpaid`}
+          label="Unpaid this month"
+          value={feeLoading ? '—' : String(feeStats.unpaidMembers)}
+          hint={`Open bills in ${period}`}
+          icon={CircleAlert}
+        />
+        <StatCard
+          to={`${feesPath}&view=month`}
+          label="Collected this month"
+          value={feeLoading ? '—' : formatPkr(feeStats.collected)}
+          hint={`Allocated to ${period}`}
+          icon={Wallet}
+        />
       </div>
 
       <Card className="mt-6">
