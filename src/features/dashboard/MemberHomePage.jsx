@@ -13,7 +13,7 @@ const shortcuts = [
   {
     to: '/member/bills',
     title: 'My bills',
-    description: 'See what you still owe and what you already paid.',
+    description: 'See what you owe, or send a payment screenshot from your phone.',
     icon: Receipt,
   },
   {

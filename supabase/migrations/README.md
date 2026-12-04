@@ -99,3 +99,7 @@ Run `20251203_restrict_refresh_overdue_bills.sql` so only staff can apply late f
 ## Collect several months at once
 
 Run `20251203_collect_member_months.sql`. On Unpaid, staff tick outstanding months in the table, issue one receipt total, then print it. Missing bills for that household’s active tap are created from the current PKR 100 policy.
+
+## Member payment screenshots
+
+Run `20251204_payment_submissions.sql`. Members upload a transfer screenshot from My bills. Staff open **Payment Verification**, inspect the signed screenshot, then approve (issues a receipt) or reject.

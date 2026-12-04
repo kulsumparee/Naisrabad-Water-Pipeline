@@ -150,6 +150,7 @@ export const NOTIFICATION_KIND_LABELS = {
   interruption: 'Water interruption',
   bill: 'Bill',
   payment: 'Receipt',
+  payment_submission: 'Payment screenshot',
   connection: 'Connection',
   complaint: 'Complaint',
 }

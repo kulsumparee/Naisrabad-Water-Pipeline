@@ -1,15 +1,16 @@
-import { useMemo, useState } from 'react'
-import { NavLink, Outlet, useLocation } from 'react-router-dom'
-import { Menu, X } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
+import { Bell, Menu, X } from 'lucide-react'
 import { BrandMark } from '../components/common/BrandMark'
 import { UserMenu } from '../components/common/UserMenu'
 import { Button } from '../components/ui/Button'
 import { useAuth } from '../context/useAuth'
+import { countPendingSubmissions } from '../features/payments/paymentSubmissions'
 import { adminNavGroups, filterNavGroups } from '../routes/navConfig'
 import { cn } from '../utils/cn'
 import { ROLE_LABELS, ROLES } from '../utils/constants'
 
-function NavItem({ item, onNavigate }) {
+function NavItem({ item, onNavigate, badge = 0 }) {
   const Icon = item.icon
 
   return (
@@ -27,7 +28,12 @@ function NavItem({ item, onNavigate }) {
       }
     >
       <Icon className="size-4 shrink-0" aria-hidden="true" />
-      {item.label}
+      <span className="flex-1">{item.label}</span>
+      {badge > 0 ? (
+        <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-rose-600 px-1.5 text-[11px] font-semibold leading-5 text-white">
+          {badge > 99 ? '99+' : badge}
+        </span>
+      ) : null}
     </NavLink>
   )
 }
@@ -35,8 +41,26 @@ function NavItem({ item, onNavigate }) {
 export function AdminLayout() {
   const { profile } = useAuth()
   const [mobileOpen, setMobileOpen] = useState(false)
+  const [pendingCount, setPendingCount] = useState(0)
   const location = useLocation()
   const groups = useMemo(() => filterNavGroups(adminNavGroups, profile.role), [profile.role])
+  const canVerify = [ROLES.SUPER_ADMIN, ROLES.COMMITTEE, ROLES.CASHIER].includes(profile.role)
+
+  useEffect(() => {
+    if (!canVerify) return undefined
+    let mounted = true
+    async function loadCount() {
+      const result = await countPendingSubmissions()
+      if (mounted) setPendingCount(result.count)
+    }
+    loadCount()
+    const onRefresh = () => loadCount()
+    window.addEventListener('nasirabad-payment-submissions', onRefresh)
+    return () => {
+      mounted = false
+      window.removeEventListener('nasirabad-payment-submissions', onRefresh)
+    }
+  }, [canVerify, location.pathname])
 
   const pageTitle = useMemo(() => {
     const match = groups.flatMap((group) => group.items).find((item) => {
@@ -90,7 +114,12 @@ export function AdminLayout() {
               </p>
               <div className="space-y-1">
                 {group.items.map((item) => (
-                  <NavItem key={item.to} item={item} onNavigate={() => setMobileOpen(false)} />
+                  <NavItem
+                    key={item.to}
+                    item={item}
+                    badge={item.badge === 'pendingSubmissions' ? pendingCount : 0}
+                    onNavigate={() => setMobileOpen(false)}
+                  />
                 ))}
               </div>
             </div>
@@ -116,6 +145,24 @@ export function AdminLayout() {
                 Signed in as {ROLE_LABELS[profile.role]}
               </p>
             </div>
+            {canVerify ? (
+              <Link
+                to="/admin/payment-verification"
+                className="relative inline-flex size-11 items-center justify-center rounded-lg text-brand-800 hover:bg-brand-50"
+                aria-label={
+                  pendingCount
+                    ? `${pendingCount} payment screenshots waiting`
+                    : 'Payment verification'
+                }
+              >
+                <Bell className="size-5" aria-hidden="true" />
+                {pendingCount > 0 ? (
+                  <span className="absolute right-1.5 top-1.5 inline-flex min-w-4 items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-semibold leading-4 text-white">
+                    {pendingCount > 99 ? '99+' : pendingCount}
+                  </span>
+                ) : null}
+              </Link>
+            ) : null}
             <UserMenu />
           </div>
         </header>

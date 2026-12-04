@@ -8,6 +8,7 @@ import {
   Megaphone,
   MessageSquareWarning,
   Receipt,
+  ShieldCheck,
   UserRound,
   Users,
   Wallet,
@@ -30,6 +31,7 @@ import {
   loadMonthlyFeeBundle,
   summarizeMonthlyFees,
 } from '../billing/monthlyFees'
+import { countPendingSubmissions } from '../payments/paymentSubmissions'
 
 const JS_WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']
 
@@ -56,6 +58,7 @@ export function DashboardPage() {
   const [feeBills, setFeeBills] = useState([])
   const [feeOpenBills, setFeeOpenBills] = useState([])
   const [feeActiveMembers, setFeeActiveMembers] = useState(new Set())
+  const [pendingProofs, setPendingProofs] = useState(0)
   const [todayWeekday] = useState(() => JS_WEEKDAYS[new Date().getDay()])
 
   useEffect(() => {
@@ -85,6 +88,9 @@ export function DashboardPage() {
         setSlots(slotRows.data || [])
         setOpenComplaints(complaintRows?.count || 0)
       }
+      const proofs = await countPendingSubmissions()
+      if (!mounted) return
+      setPendingProofs(proofs.count)
       setLoading(false)
     }
 
@@ -160,6 +166,17 @@ export function DashboardPage() {
           value="All dues"
           hint="Everyone who still owes, from any month."
           icon={AlertTriangle}
+        />
+        <StatCard
+          to="/admin/payment-verification"
+          value="Payment Verification"
+          hint={
+            pendingProofs
+              ? `${pendingProofs} screenshot${pendingProofs === 1 ? '' : 's'} waiting`
+              : 'Check screenshots members send from their phone.'
+          }
+          icon={ShieldCheck}
+          active={pendingProofs > 0}
         />
         {isOps ? (
           <>

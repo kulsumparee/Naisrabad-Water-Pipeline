@@ -8,6 +8,7 @@ import {
   MessageSquareWarning,
   Receipt,
   Settings,
+  ShieldCheck,
   UserRound,
   Users,
   Wrench,
@@ -51,6 +52,13 @@ export const adminNavGroups = [
         label: 'Fee Management',
         icon: Receipt,
         roles: FINANCE,
+      },
+      {
+        to: '/admin/payment-verification',
+        label: 'Payment Verification',
+        icon: ShieldCheck,
+        roles: FINANCE,
+        badge: 'pendingSubmissions',
       },
       {
         to: '/admin/complaints',
