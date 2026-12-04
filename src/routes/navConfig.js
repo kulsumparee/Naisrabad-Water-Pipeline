@@ -1,6 +1,7 @@
 import {
   CalendarDays,
   Droplets,
+  FileCheck2,
   Home,
   LayoutDashboard,
   MapPin,
@@ -51,6 +52,13 @@ export const adminNavGroups = [
         label: 'Fee Management',
         icon: Receipt,
         roles: FINANCE,
+      },
+      {
+        to: '/admin/payment-proofs',
+        label: 'Payment proofs',
+        icon: FileCheck2,
+        roles: FINANCE,
+        badgeKey: 'pendingProofs',
       },
       {
         to: '/admin/complaints',

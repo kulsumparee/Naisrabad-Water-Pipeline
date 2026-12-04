@@ -66,6 +66,9 @@ const MemberNotificationsPage = lazy(() =>
 const MemberReceiptsPage = lazy(() =>
   import('../features/payments/MemberReceiptsPage').then((m) => ({ default: m.MemberReceiptsPage })),
 )
+const PaymentSubmissionsPage = lazy(() =>
+  import('../features/payments/PaymentSubmissionsPage').then((m) => ({ default: m.PaymentSubmissionsPage })),
+)
 const MemberSchedulePage = lazy(() =>
   import('../features/schedules/MemberSchedulePage').then((m) => ({ default: m.MemberSchedulePage })),
 )
@@ -142,6 +145,7 @@ export function AppRoutes() {
           <Route path="areas" element={<ProtectedRoute roles={ADMIN_OPS}><AreasPage /></ProtectedRoute>} />
           <Route path="connections" element={<ProtectedRoute roles={ADMIN_OPS}><ConnectionsPage /></ProtectedRoute>} />
           <Route path="monthly-fees" element={<ProtectedRoute roles={FINANCE}><MonthlyFeesPage /></ProtectedRoute>} />
+          <Route path="payment-proofs" element={<ProtectedRoute roles={FINANCE}><PaymentSubmissionsPage /></ProtectedRoute>} />
           <Route path="billing" element={<Navigate to="/admin/monthly-fees" replace />} />
           <Route path="payments" element={<Navigate to="/admin/monthly-fees" replace />} />
           <Route path="schedules" element={<ProtectedRoute roles={ADMIN_OPS}><SchedulesPage /></ProtectedRoute>} />

@@ -13,7 +13,7 @@ import { Spinner } from '../../components/ui/Spinner'
 import { Table } from '../../components/ui/Table'
 import { Textarea } from '../../components/ui/Textarea'
 import { useAuth } from '../../context/useAuth'
-import { registerMember, setMemberStatus } from '../../lib/functions'
+import { enableMemberLogin, registerMember, setMemberStatus } from '../../lib/functions'
 import { supabase } from '../../lib/supabase'
 import { PAGE_SIZE, ROLE_LABELS, ROLES } from '../../utils/constants'
 import {
@@ -52,6 +52,7 @@ export function MembersPage() {
   const [form, setForm] = useState(emptyForm)
   const [saving, setSaving] = useState(false)
   const [secret, setSecret] = useState(null)
+  const [appLoginBusy, setAppLoginBusy] = useState(null)
 
   const load = useCallback(async () => {
     setError('')
@@ -220,6 +221,29 @@ export function MembersPage() {
     }
   }
 
+  async function handleAppLogin(row) {
+    const message = row.user_id
+      ? `Issue a new temporary app password for ${row.full_name} (${row.member_code})? Their current password will stop working.`
+      : `Create an app login for ${row.full_name} (${row.member_code})?`
+    if (!window.confirm(message)) return
+    setError('')
+    setAppLoginBusy(row.id)
+    try {
+      const result = await enableMemberLogin({ memberId: row.id })
+      setSecret({
+        email: null,
+        memberCode: result.memberCode,
+        temporaryPassword: result.temporaryPassword,
+        forApp: true,
+      })
+      await load()
+    } catch (loginError) {
+      setError(loginError.message)
+    } finally {
+      setAppLoginBusy(null)
+    }
+  }
+
   async function handleStatus(row, isActive) {
     setError('')
     try {
@@ -277,6 +301,20 @@ export function MembersPage() {
           <Button size="sm" variant="outline" onClick={() => openEdit(row)}>
             Edit
           </Button>
+          {row.is_active ? (
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={appLoginBusy === row.id}
+              onClick={() => handleAppLogin(row)}
+            >
+              {appLoginBusy === row.id
+                ? 'Working…'
+                : row.user_id
+                  ? 'Reset app password'
+                  : 'Enable app login'}
+            </Button>
+          ) : null}
           <Button
             size="sm"
             variant={row.is_active ? 'danger' : 'secondary'}
@@ -300,10 +338,21 @@ export function MembersPage() {
       {error ? <Alert tone="danger" className="mb-4">{error}</Alert> : null}
 
       {secret ? (
-        <Alert tone="warning" title="Temporary portal password — copy it now" className="mb-4">
-          <p>
-            {secret.email} ({secret.memberCode}, {ROLE_LABELS[ROLES.MEMBER]})
-          </p>
+        <Alert
+          tone="warning"
+          title={secret.forApp ? 'Temporary app password — copy it now' : 'Temporary portal password — copy it now'}
+          className="mb-4"
+        >
+          {secret.forApp ? (
+            <p>
+              Member Code <span className="font-semibold">{secret.memberCode}</span>. Give this to the member
+              for the Nasirabad Water app. They must choose a new password at first sign-in.
+            </p>
+          ) : (
+            <p>
+              {secret.email} ({secret.memberCode}, {ROLE_LABELS[ROLES.MEMBER]})
+            </p>
+          )}
           <p className="mt-2 font-mono text-base">{secret.temporaryPassword}</p>
           <p className="mt-2">This value is not stored and will not appear in audit logs.</p>
           <Button className="mt-3" variant="outline" size="sm" onClick={() => setSecret(null)}>

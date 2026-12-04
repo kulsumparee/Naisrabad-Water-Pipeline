@@ -99,3 +99,47 @@ Run `20251203_restrict_refresh_overdue_bills.sql` so only staff can apply late f
 ## Collect several months at once
 
 Run `20251203_collect_member_months.sql`. On Unpaid, staff tick outstanding months in the table, issue one receipt total, then print it. Missing bills for that household’s active tap are created from the current PKR 100 policy.
+
+## Member Android app (Nasirabad Water)
+
+Adds member payment-proof submissions, staff review, private screenshot storage, push tokens, push delivery and monthly fee reminders. Nothing existing is removed or renamed.
+
+1. Apply `20251203_collect_member_months.sql` first.
+2. Run `20251204_member_app.sql`. It enables `pg_net` and `pg_cron`, creates the private `payment-proofs` bucket and schedules a daily reminder check (sends once a month on `reminder_day`, default the 5th, Pakistan time).
+3. Run `20251204_member_app.verify.sql` and compare with the expected results in the comments.
+4. Deploy the new functions:
+
+```bash
+supabase functions deploy member-sign-in enable-member-login send-push --use-api
+```
+
+5. Push delivery. Pick a long random value for the shared secret, then:
+
+```bash
+supabase secrets set PUSH_WEBHOOK_SECRET=<random value>
+# Optional, only if "Enhanced push security" is turned on in your Expo account:
+supabase secrets set EXPO_ACCESS_TOKEN=<expo access token>
+```
+
+In the SQL editor, store the same secret and your project URL in Vault:
+
+```sql
+SELECT vault.create_secret('https://<project-ref>.supabase.co', 'project_url');
+SELECT vault.create_secret('<same random value>', 'push_webhook_secret');
+```
+
+Until both Vault secrets exist, notifications are still saved and shown in the app; only the phone push is skipped.
+
+6. Give members app access from **Members → Enable app login**. Staff hand over the Member Code and temporary password; the member must choose a new password at first sign-in. **Reset app password** issues a new temporary password.
+7. Review proofs from **Payment proofs**. Approving records a normal payment against that month, issues a receipt and notifies the member. Rejecting requires a reason.
+
+Fee reminders can be turned off or moved to another day:
+
+```sql
+UPDATE public.member_app_settings SET fee_reminders_enabled = false;
+UPDATE public.member_app_settings SET reminder_day = 7;
+```
+
+Local test (plain Postgres, no Supabase): create an empty database, run `supabase/tests/member_app/00_local_supabase_stubs.sql`, every migration in order (drop the `CREATE EXTENSION` lines from the member app migration), then `01_submissions_review_reminders.sql`. Every `expect_fail` line should start with `OK`.
+
+Rollback: `20251204_member_app.rollback.sql`.

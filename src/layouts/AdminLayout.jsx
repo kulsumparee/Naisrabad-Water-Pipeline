@@ -1,15 +1,16 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { Menu, X } from 'lucide-react'
 import { BrandMark } from '../components/common/BrandMark'
 import { UserMenu } from '../components/common/UserMenu'
 import { Button } from '../components/ui/Button'
 import { useAuth } from '../context/useAuth'
+import { supabase } from '../lib/supabase'
 import { adminNavGroups, filterNavGroups } from '../routes/navConfig'
 import { cn } from '../utils/cn'
 import { ROLE_LABELS, ROLES } from '../utils/constants'
 
-function NavItem({ item, onNavigate }) {
+function NavItem({ item, onNavigate, badge }) {
   const Icon = item.icon
 
   return (
@@ -27,7 +28,12 @@ function NavItem({ item, onNavigate }) {
       }
     >
       <Icon className="size-4 shrink-0" aria-hidden="true" />
-      {item.label}
+      <span className="flex-1">{item.label}</span>
+      {badge ? (
+        <span className="rounded-full bg-amber-400 px-2 py-0.5 text-xs font-semibold text-brand-950">
+          {badge}
+        </span>
+      ) : null}
     </NavLink>
   )
 }
@@ -37,6 +43,23 @@ export function AdminLayout() {
   const [mobileOpen, setMobileOpen] = useState(false)
   const location = useLocation()
   const groups = useMemo(() => filterNavGroups(adminNavGroups, profile.role), [profile.role])
+  const [badges, setBadges] = useState({})
+  const showsProofs = groups.some((group) => group.items.some((item) => item.badgeKey === 'pendingProofs'))
+
+  useEffect(() => {
+    if (!showsProofs || !supabase) return undefined
+    let mounted = true
+    supabase
+      .from('payment_submissions')
+      .select('id', { count: 'exact', head: true })
+      .eq('status', 'pending_verification')
+      .then(({ count, error }) => {
+        if (mounted && !error) setBadges({ pendingProofs: count || 0 })
+      })
+    return () => {
+      mounted = false
+    }
+  }, [showsProofs, location.pathname])
 
   const pageTitle = useMemo(() => {
     const match = groups.flatMap((group) => group.items).find((item) => {
@@ -90,7 +113,12 @@ export function AdminLayout() {
               </p>
               <div className="space-y-1">
                 {group.items.map((item) => (
-                  <NavItem key={item.to} item={item} onNavigate={() => setMobileOpen(false)} />
+                  <NavItem
+                    key={item.to}
+                    item={item}
+                    badge={item.badgeKey ? badges[item.badgeKey] : 0}
+                    onNavigate={() => setMobileOpen(false)}
+                  />
                 ))}
               </div>
             </div>

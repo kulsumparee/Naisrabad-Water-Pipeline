@@ -152,6 +152,11 @@ export const NOTIFICATION_KIND_LABELS = {
   payment: 'Receipt',
   connection: 'Connection',
   complaint: 'Complaint',
+  payment_submission: 'Payment proof',
+  payment_submitted: 'Payment submitted',
+  payment_approved: 'Payment approved',
+  payment_rejected: 'Payment rejected',
+  fee_reminder: 'Fee reminder',
 }
 
 export const COMPLAINT_STATUSES = {
