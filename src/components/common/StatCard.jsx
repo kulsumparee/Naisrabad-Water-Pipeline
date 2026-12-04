@@ -17,14 +17,14 @@ export function StatCard({ label, value, hint, icon: Icon, onClick, active = fal
       )}
     >
       <div className="flex items-start justify-between gap-3">
-        <div>
+        <div className="min-w-0 flex-1">
           <p className="text-sm text-slate-500">{label}</p>
-          <p className="mt-1 text-2xl font-semibold text-brand-950">{value}</p>
-          {hint ? <p className="mt-1 text-xs text-slate-500">{hint}</p> : null}
+          <p className="mt-1 text-2xl font-semibold tracking-tight text-brand-950">{value}</p>
+          {hint ? <p className="mt-1 text-xs leading-5 text-slate-500">{hint}</p> : null}
         </div>
         {Icon ? (
-          <span className="inline-flex size-10 items-center justify-center rounded-lg bg-brand-50 text-brand-700">
-            <Icon className="size-5" aria-hidden="true" />
+          <span className="inline-flex size-12 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-800 ring-1 ring-inset ring-brand-100">
+            <Icon className="size-6" strokeWidth={1.75} aria-hidden="true" />
           </span>
         ) : null}
       </div>

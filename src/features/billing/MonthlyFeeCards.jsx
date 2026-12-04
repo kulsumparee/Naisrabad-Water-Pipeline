@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckCircle2, UserX, Wallet } from 'lucide-react'
+import { AlertTriangle, CircleAlert, CircleCheck, Wallet } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { StatCard } from '../../components/common/StatCard'
 import { formatPkr, periodLabel } from '../../utils/money'
@@ -53,7 +53,7 @@ export function MonthlyFeeCards({
               ? 'No bills this month'
               : `${paidPercent}% of billed households. Click to view.`
           }
-          icon={CheckCircle2}
+          icon={CircleCheck}
           active={statusFilter === 'paid'}
           onClick={canFilter ? () => onFilter('paid') : undefined}
         />
@@ -65,7 +65,7 @@ export function MonthlyFeeCards({
               ? 'No bills this month'
               : `${unpaidPercent}% of billed households. Click to view.`
           }
-          icon={UserX}
+          icon={CircleAlert}
           active={statusFilter === 'unpaid'}
           onClick={canFilter ? () => onFilter('unpaid') : undefined}
         />
