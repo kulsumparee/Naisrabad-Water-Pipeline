@@ -45,3 +45,7 @@ export function registerMember(payload) {
 export function setMemberStatus(payload) {
   return invokeFunction('set-member-status', payload)
 }
+
+export function enableMemberLogin(payload) {
+  return invokeFunction('enable-member-login', payload)
+}

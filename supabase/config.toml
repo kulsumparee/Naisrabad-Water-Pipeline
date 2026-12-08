@@ -27,3 +27,15 @@ verify_jwt = true
 [functions.set-member-status]
 entrypoint = "./functions/set-member-status/index.js"
 verify_jwt = true
+
+[functions.member-sign-in]
+entrypoint = "./functions/member-sign-in/index.js"
+verify_jwt = false
+
+[functions.enable-member-login]
+entrypoint = "./functions/enable-member-login/index.js"
+verify_jwt = true
+
+[functions.send-push]
+entrypoint = "./functions/send-push/index.js"
+verify_jwt = false

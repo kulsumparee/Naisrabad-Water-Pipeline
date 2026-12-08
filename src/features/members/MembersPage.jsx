@@ -14,7 +14,7 @@ import { Spinner } from '../../components/ui/Spinner'
 import { Table } from '../../components/ui/Table'
 import { Textarea } from '../../components/ui/Textarea'
 import { useAuth } from '../../context/useAuth'
-import { createAccount, registerMember, setMemberStatus, setTemporaryPassword } from '../../lib/functions'
+import { enableMemberLogin, registerMember, setMemberStatus } from '../../lib/functions'
 import { supabase } from '../../lib/supabase'
 import { PAGE_SIZE, ROLE_LABELS, ROLES } from '../../utils/constants'
 import {
@@ -53,8 +53,7 @@ export function MembersPage() {
   const [form, setForm] = useState(emptyForm)
   const [saving, setSaving] = useState(false)
   const [secret, setSecret] = useState(null)
-  const [loginMember, setLoginMember] = useState(null)
-  const [loginEmail, setLoginEmail] = useState('')
+  const [enablingId, setEnablingId] = useState(null)
 
   const load = useCallback(async () => {
     setError('')
@@ -233,54 +232,25 @@ export function MembersPage() {
     }
   }
 
-  async function handleResetPassword(row) {
+  async function handleEnableLogin(row) {
+    const message = row.user_id
+      ? `Issue a new temporary app password for ${row.member_code}? Their current password will stop working.`
+      : `Enable Android app login for ${row.member_code}?`
+    if (!window.confirm(message)) return
     setError('')
-    if (!row.user_id) return
+    setEnablingId(row.id)
     try {
-      const result = await setTemporaryPassword({ userId: row.user_id })
+      const result = await enableMemberLogin({ memberId: row.id })
       setSecret({
-        email: result.email || row.full_name,
+        email: `App login: Member Code ${result.memberCode}`,
         temporaryPassword: result.temporaryPassword,
-        memberCode: row.member_code,
+        memberCode: result.memberCode,
       })
-    } catch (passwordError) {
-      setError(passwordError.message)
-    }
-  }
-
-  async function handleEnableLogin(event) {
-    event.preventDefault()
-    if (!loginMember) return
-    setError('')
-    if (!isValidEmail(loginEmail)) {
-      setError('Enter a valid email address for the member portal.')
-      return
-    }
-    setSaving(true)
-    try {
-      const result = await createAccount({
-        fullName: loginMember.full_name,
-        email: loginEmail,
-        role: ROLES.MEMBER,
-      })
-      const { error: linkError } = await supabase
-        .from('members')
-        .update({ user_id: result.userId })
-        .eq('id', loginMember.id)
-        .is('user_id', null)
-      if (linkError) throw linkError
-      setSecret({
-        email: result.email,
-        temporaryPassword: result.temporaryPassword,
-        memberCode: loginMember.member_code,
-      })
-      setLoginMember(null)
-      setLoginEmail('')
       await load()
-    } catch (loginError) {
-      setError(loginError.message)
+    } catch (enableError) {
+      setError(enableError.message)
     } finally {
-      setSaving(false)
+      setEnablingId(null)
     }
   }
 
@@ -337,15 +307,17 @@ export function MembersPage() {
               tone: row.is_active ? 'danger' : undefined,
               onSelect: () => handleStatus(row, !row.is_active),
             },
-            row.user_id
-              ? { label: 'Reset app password', onSelect: () => handleResetPassword(row) }
-              : {
-                  label: 'Enable app login',
-                  onSelect: () => {
-                    setLoginEmail('')
-                    setLoginMember(row)
-                  },
-                },
+            row.is_active
+              ? {
+                  label: enablingId === row.id
+                    ? 'Working…'
+                    : row.user_id
+                      ? 'Reset app password'
+                      : 'Enable app login',
+                  disabled: enablingId === row.id,
+                  onSelect: () => handleEnableLogin(row),
+                }
+              : null,
           ]}
         />
       ),
@@ -542,50 +514,6 @@ export function MembersPage() {
               rows={3}
               value={form.notes}
               onChange={(event) => setForm((current) => ({ ...current, notes: event.target.value }))}
-            />
-          </div>
-        </form>
-      </Modal>
-
-      <Modal
-        open={Boolean(loginMember)}
-        title="Enable app login"
-        onClose={() => {
-          setLoginMember(null)
-          setLoginEmail('')
-        }}
-        footer={
-          <>
-            <Button
-              variant="outline"
-              onClick={() => {
-                setLoginMember(null)
-                setLoginEmail('')
-              }}
-            >
-              Cancel
-            </Button>
-            <Button type="submit" form="enable-login-form" disabled={saving}>
-              {saving ? 'Creating…' : 'Enable app login'}
-            </Button>
-          </>
-        }
-      >
-        <form id="enable-login-form" className="space-y-4" onSubmit={handleEnableLogin}>
-          <p className="text-sm text-slate-600">
-            {loginMember
-              ? `Create a phone-app login for ${loginMember.full_name} (${loginMember.member_code}).`
-              : null}
-          </p>
-          <div>
-            <Label htmlFor="portalLoginEmail">Portal email</Label>
-            <Input
-              id="portalLoginEmail"
-              type="email"
-              value={loginEmail}
-              onChange={(event) => setLoginEmail(event.target.value)}
-              placeholder="member@example.com"
-              required
             />
           </div>
         </form>
