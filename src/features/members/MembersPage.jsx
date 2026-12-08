@@ -13,7 +13,7 @@ import { Spinner } from '../../components/ui/Spinner'
 import { Table } from '../../components/ui/Table'
 import { Textarea } from '../../components/ui/Textarea'
 import { useAuth } from '../../context/useAuth'
-import { registerMember, setMemberStatus } from '../../lib/functions'
+import { enableMemberLogin, registerMember, setMemberStatus } from '../../lib/functions'
 import { supabase } from '../../lib/supabase'
 import { PAGE_SIZE, ROLE_LABELS, ROLES } from '../../utils/constants'
 import {
@@ -52,6 +52,7 @@ export function MembersPage() {
   const [form, setForm] = useState(emptyForm)
   const [saving, setSaving] = useState(false)
   const [secret, setSecret] = useState(null)
+  const [enablingId, setEnablingId] = useState(null)
 
   const load = useCallback(async () => {
     setError('')
@@ -230,6 +231,28 @@ export function MembersPage() {
     }
   }
 
+  async function handleEnableLogin(row) {
+    const message = row.user_id
+      ? `Issue a new temporary app password for ${row.member_code}? Their current password will stop working.`
+      : `Enable Android app login for ${row.member_code}?`
+    if (!window.confirm(message)) return
+    setError('')
+    setEnablingId(row.id)
+    try {
+      const result = await enableMemberLogin({ memberId: row.id })
+      setSecret({
+        email: `App login: Member Code ${result.memberCode}`,
+        temporaryPassword: result.temporaryPassword,
+        memberCode: result.memberCode,
+      })
+      await load()
+    } catch (enableError) {
+      setError(enableError.message)
+    } finally {
+      setEnablingId(null)
+    }
+  }
+
   const columns = [
     { key: 'member_code', label: 'Member code' },
     { key: 'full_name', label: 'Full name' },
@@ -284,6 +307,20 @@ export function MembersPage() {
           >
             {row.is_active ? 'Deactivate' : 'Activate'}
           </Button>
+          {row.is_active ? (
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={enablingId === row.id}
+              onClick={() => handleEnableLogin(row)}
+            >
+              {enablingId === row.id
+                ? 'Working…'
+                : row.user_id
+                  ? 'Reset app password'
+                  : 'Enable app login'}
+            </Button>
+          ) : null}
         </div>
       ),
     },
