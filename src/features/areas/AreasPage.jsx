@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { PageHeader } from '../../components/common/PageHeader'
+import { ActionMenu } from '../../components/ui/ActionMenu'
 import { Alert } from '../../components/ui/Alert'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
@@ -132,19 +133,19 @@ export function AreasPage() {
     {
       key: 'actions',
       label: 'Actions',
+      className: 'w-14 text-right',
       render: (row) => (
-        <div className="flex flex-wrap gap-2">
-          <Button size="sm" variant="outline" onClick={() => openEdit(row)}>
-            Edit
-          </Button>
-          <Button
-            size="sm"
-            variant={row.is_active ? 'danger' : 'secondary'}
-            onClick={() => handleStatus(row, !row.is_active)}
-          >
-            {row.is_active ? 'Deactivate' : 'Activate'}
-          </Button>
-        </div>
+        <ActionMenu
+          label={`Actions for ${row.name}`}
+          items={[
+            { label: 'Edit', onSelect: () => openEdit(row) },
+            {
+              label: row.is_active ? 'Deactivate' : 'Activate',
+              tone: row.is_active ? 'danger' : undefined,
+              onSelect: () => handleStatus(row, !row.is_active),
+            },
+          ]}
+        />
       ),
     },
   ]

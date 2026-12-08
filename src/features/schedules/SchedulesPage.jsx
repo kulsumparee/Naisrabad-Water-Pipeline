@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { PageHeader } from '../../components/common/PageHeader'
+import { ActionMenu } from '../../components/ui/ActionMenu'
 import { Alert } from '../../components/ui/Alert'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
@@ -228,14 +229,18 @@ export function SchedulesPage() {
               {
                 key: 'actions',
                 label: 'Actions',
+                className: 'w-14 text-right',
                 render: (row) => (
-                  <Button
-                    size="sm"
-                    variant={row.is_active ? 'danger' : 'secondary'}
-                    onClick={() => handleSlotStatus(row, !row.is_active)}
-                  >
-                    {row.is_active ? 'Deactivate' : 'Activate'}
-                  </Button>
+                  <ActionMenu
+                    label={`Actions for ${row.areas?.name || 'water time'}`}
+                    items={[
+                      {
+                        label: row.is_active ? 'Deactivate' : 'Activate',
+                        tone: row.is_active ? 'danger' : undefined,
+                        onSelect: () => handleSlotStatus(row, !row.is_active),
+                      },
+                    ]}
+                  />
                 ),
               },
             ]}

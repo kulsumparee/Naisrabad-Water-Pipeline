@@ -9,9 +9,6 @@ Deno.serve(async (request) => {
   try {
     const caller = await requireCaller(request)
     if (caller.error) return json(request, caller.error.status, { error: caller.error.message })
-    if (caller.profile.role !== 'super_admin') {
-      return json(request, 403, { error: 'Only Super Admin can issue a temporary password' })
-    }
     if (caller.profile.must_change_password) {
       return json(request, 403, { error: 'Password must be changed first' })
     }
@@ -26,11 +23,18 @@ Deno.serve(async (request) => {
 
     const { data: target, error: loadError } = await caller.admin
       .from('profiles')
-      .select('id, is_active')
+      .select('id, is_active, role')
       .eq('id', userId)
       .maybeSingle()
     if (loadError || !target) return json(request, 404, { error: 'Account not found' })
     if (!target.is_active) return json(request, 400, { error: 'Activate the account before issuing a password' })
+
+    const isSuperAdmin = caller.profile.role === 'super_admin'
+    const isCommitteeResettingMember =
+      caller.profile.role === 'committee' && target.role === 'member'
+    if (!isSuperAdmin && !isCommitteeResettingMember) {
+      return json(request, 403, { error: 'You are not allowed to reset this password' })
+    }
 
     const temporaryPassword = generateTemporaryPassword()
     const { error: updateAuthError } = await caller.admin.auth.admin.updateUserById(userId, {

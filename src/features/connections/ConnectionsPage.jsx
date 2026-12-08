@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { PageHeader } from '../../components/common/PageHeader'
 import { Pagination } from '../../components/common/Pagination'
+import { ActionMenu } from '../../components/ui/ActionMenu'
 import { Alert } from '../../components/ui/Alert'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
@@ -244,46 +245,42 @@ export function ConnectionsPage() {
     {
       key: 'actions',
       label: 'Actions',
+      className: 'w-14 text-right',
       render: (row) => (
-        <div className="flex flex-wrap gap-2">
-          <Button size="sm" variant="outline" onClick={() => openHistory(row)}>
-            History
-          </Button>
-          {row.status === CONNECTION_STATUSES.APPLIED ? (
-            <Button
-              size="sm"
-              variant="secondary"
-              onClick={() => {
-                setReview(row)
-                setReviewAreaId(row.area_id || '')
-                setReviewReason('')
-              }}
-            >
-              Review
-            </Button>
-          ) : null}
-          {[
-            CONNECTION_STATUSES.ACTIVE,
-            CONNECTION_STATUSES.DISCONNECTED,
-            CONNECTION_STATUSES.SUSPENDED,
-          ].includes(row.status) ? (
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => {
-                setService(row)
-                setServiceStatus(
-                  row.status === CONNECTION_STATUSES.ACTIVE
-                    ? CONNECTION_STATUSES.DISCONNECTED
-                    : CONNECTION_STATUSES.ACTIVE,
-                )
-                setServiceReason('')
-              }}
-            >
-              Change status
-            </Button>
-          ) : null}
-        </div>
+        <ActionMenu
+          label={`Actions for ${row.connection_code || 'tap'}`}
+          items={[
+            { label: 'History', onSelect: () => openHistory(row) },
+            row.status === CONNECTION_STATUSES.APPLIED
+              ? {
+                  label: 'Review',
+                  onSelect: () => {
+                    setReview(row)
+                    setReviewAreaId(row.area_id || '')
+                    setReviewReason('')
+                  },
+                }
+              : null,
+            [
+              CONNECTION_STATUSES.ACTIVE,
+              CONNECTION_STATUSES.DISCONNECTED,
+              CONNECTION_STATUSES.SUSPENDED,
+            ].includes(row.status)
+              ? {
+                  label: 'Change status',
+                  onSelect: () => {
+                    setService(row)
+                    setServiceStatus(
+                      row.status === CONNECTION_STATUSES.ACTIVE
+                        ? CONNECTION_STATUSES.DISCONNECTED
+                        : CONNECTION_STATUSES.ACTIVE,
+                    )
+                    setServiceReason('')
+                  },
+                }
+              : null,
+          ]}
+        />
       ),
     },
   ]

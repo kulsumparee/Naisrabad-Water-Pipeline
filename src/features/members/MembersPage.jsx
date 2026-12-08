@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { PageHeader } from '../../components/common/PageHeader'
 import { Pagination } from '../../components/common/Pagination'
+import { ActionMenu } from '../../components/ui/ActionMenu'
 import { Alert } from '../../components/ui/Alert'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
@@ -13,7 +14,7 @@ import { Spinner } from '../../components/ui/Spinner'
 import { Table } from '../../components/ui/Table'
 import { Textarea } from '../../components/ui/Textarea'
 import { useAuth } from '../../context/useAuth'
-import { registerMember, setMemberStatus } from '../../lib/functions'
+import { createAccount, registerMember, setMemberStatus, setTemporaryPassword } from '../../lib/functions'
 import { supabase } from '../../lib/supabase'
 import { PAGE_SIZE, ROLE_LABELS, ROLES } from '../../utils/constants'
 import {
@@ -52,6 +53,8 @@ export function MembersPage() {
   const [form, setForm] = useState(emptyForm)
   const [saving, setSaving] = useState(false)
   const [secret, setSecret] = useState(null)
+  const [loginMember, setLoginMember] = useState(null)
+  const [loginEmail, setLoginEmail] = useState('')
 
   const load = useCallback(async () => {
     setError('')
@@ -230,6 +233,57 @@ export function MembersPage() {
     }
   }
 
+  async function handleResetPassword(row) {
+    setError('')
+    if (!row.user_id) return
+    try {
+      const result = await setTemporaryPassword({ userId: row.user_id })
+      setSecret({
+        email: result.email || row.full_name,
+        temporaryPassword: result.temporaryPassword,
+        memberCode: row.member_code,
+      })
+    } catch (passwordError) {
+      setError(passwordError.message)
+    }
+  }
+
+  async function handleEnableLogin(event) {
+    event.preventDefault()
+    if (!loginMember) return
+    setError('')
+    if (!isValidEmail(loginEmail)) {
+      setError('Enter a valid email address for the member portal.')
+      return
+    }
+    setSaving(true)
+    try {
+      const result = await createAccount({
+        fullName: loginMember.full_name,
+        email: loginEmail,
+        role: ROLES.MEMBER,
+      })
+      const { error: linkError } = await supabase
+        .from('members')
+        .update({ user_id: result.userId })
+        .eq('id', loginMember.id)
+        .is('user_id', null)
+      if (linkError) throw linkError
+      setSecret({
+        email: result.email,
+        temporaryPassword: result.temporaryPassword,
+        memberCode: loginMember.member_code,
+      })
+      setLoginMember(null)
+      setLoginEmail('')
+      await load()
+    } catch (loginError) {
+      setError(loginError.message)
+    } finally {
+      setSaving(false)
+    }
+  }
+
   const columns = [
     { key: 'member_code', label: 'Member code' },
     { key: 'full_name', label: 'Full name' },
@@ -272,19 +326,28 @@ export function MembersPage() {
     {
       key: 'actions',
       label: 'Actions',
+      className: 'w-14 text-right',
       render: (row) => (
-        <div className="flex flex-wrap gap-2">
-          <Button size="sm" variant="outline" onClick={() => openEdit(row)}>
-            Edit
-          </Button>
-          <Button
-            size="sm"
-            variant={row.is_active ? 'danger' : 'secondary'}
-            onClick={() => handleStatus(row, !row.is_active)}
-          >
-            {row.is_active ? 'Deactivate' : 'Activate'}
-          </Button>
-        </div>
+        <ActionMenu
+          label={`Actions for ${row.full_name}`}
+          items={[
+            { label: 'Edit', onSelect: () => openEdit(row) },
+            {
+              label: row.is_active ? 'Deactivate' : 'Activate',
+              tone: row.is_active ? 'danger' : undefined,
+              onSelect: () => handleStatus(row, !row.is_active),
+            },
+            row.user_id
+              ? { label: 'Reset app password', onSelect: () => handleResetPassword(row) }
+              : {
+                  label: 'Enable app login',
+                  onSelect: () => {
+                    setLoginEmail('')
+                    setLoginMember(row)
+                  },
+                },
+          ]}
+        />
       ),
     },
   ]
@@ -479,6 +542,50 @@ export function MembersPage() {
               rows={3}
               value={form.notes}
               onChange={(event) => setForm((current) => ({ ...current, notes: event.target.value }))}
+            />
+          </div>
+        </form>
+      </Modal>
+
+      <Modal
+        open={Boolean(loginMember)}
+        title="Enable app login"
+        onClose={() => {
+          setLoginMember(null)
+          setLoginEmail('')
+        }}
+        footer={
+          <>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setLoginMember(null)
+                setLoginEmail('')
+              }}
+            >
+              Cancel
+            </Button>
+            <Button type="submit" form="enable-login-form" disabled={saving}>
+              {saving ? 'Creating…' : 'Enable app login'}
+            </Button>
+          </>
+        }
+      >
+        <form id="enable-login-form" className="space-y-4" onSubmit={handleEnableLogin}>
+          <p className="text-sm text-slate-600">
+            {loginMember
+              ? `Create a phone-app login for ${loginMember.full_name} (${loginMember.member_code}).`
+              : null}
+          </p>
+          <div>
+            <Label htmlFor="portalLoginEmail">Portal email</Label>
+            <Input
+              id="portalLoginEmail"
+              type="email"
+              value={loginEmail}
+              onChange={(event) => setLoginEmail(event.target.value)}
+              placeholder="member@example.com"
+              required
             />
           </div>
         </form>

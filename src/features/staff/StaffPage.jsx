@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { PageHeader } from '../../components/common/PageHeader'
+import { ActionMenu } from '../../components/ui/ActionMenu'
 import { Alert } from '../../components/ui/Alert'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
@@ -132,27 +133,26 @@ export function StaffPage() {
     {
       key: 'actions',
       label: 'Actions',
+      className: 'w-14 text-right',
       render: (row) => {
         const isSelf = row.id === profile.id
         return (
-          <div className="flex flex-wrap gap-2">
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={isSelf || !row.is_active}
-              onClick={() => handleTempPassword(row)}
-            >
-              Temporary password
-            </Button>
-            <Button
-              size="sm"
-              variant={row.is_active ? 'danger' : 'secondary'}
-              disabled={isSelf}
-              onClick={() => handleStatus(row, !row.is_active)}
-            >
-              {row.is_active ? 'Deactivate' : 'Activate'}
-            </Button>
-          </div>
+          <ActionMenu
+            label={`Actions for ${row.full_name}`}
+            items={[
+              {
+                label: 'Reset app password',
+                disabled: isSelf || !row.is_active,
+                onSelect: () => handleTempPassword(row),
+              },
+              {
+                label: row.is_active ? 'Deactivate' : 'Activate',
+                tone: row.is_active ? 'danger' : undefined,
+                disabled: isSelf,
+                onSelect: () => handleStatus(row, !row.is_active),
+              },
+            ]}
+          />
         )
       },
     },
